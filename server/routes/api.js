@@ -8,6 +8,7 @@ var _ = require('underscore');
 var pluginHandler = require('../plugins/pluginHandler');
 var logger = require('../log');
 var redact = require('../lib/redact');
+var lastadmin = require('../lib/lastadmin');
 var db = require('../knex/knex.js');
 var converter = require('json-2-csv');
 var fs = require('fs');
@@ -1833,22 +1834,16 @@ router.route('/user/:id')
     var id = req.params.id || req.body.id || null;
     if (id == 'deleteMultiple') {
       // do delete multiple
-      var idList = req.body.deleteList || [0, 0];
-      if (!idList.some(isNaN)) {
-        //ADD CHECK TO NOT ALLOW DELETION OF USERID 1
-        logger.main.info('Deleting: ' + idList);
-        db.from('users')
-          .del()
-          .where('id', 'in', idList)
-          .then((result) => {
-            res.status(200).send({ 'status': 'ok' });
-
-          }).catch((err) => {
-            res.status(500).send(err);
-          })
-      } else {
-        res.status(400).send({ 'status': 'error', 'error': 'id list contained non-numbers' });
-      }
+      var idList = req.body.deleteList;
+      logger.main.info('Deleting users: ' + idList);
+      lastadmin.deleteUsers(db, idList, req.user)
+        .then((result) => {
+          if (!result.ok) return res.status(result.status).send({ 'status': 'error', 'error': result.error });
+          res.status(200).send({ 'status': 'ok' });
+        }).catch((err) => {
+          logger.main.error(err);
+          res.status(500).send(err);
+        })
     } else {
       if (req.body.username && req.body.email && req.body.givenname) {
         var password = req.body.newpassword || req.body.password||  null;
@@ -1866,49 +1861,61 @@ router.route('/user/:id')
             return res.status(400).send({ 'status': 'error', 'error': policyError });
           }
         }
-        console.time('insert');
-        db.from('users')
-          .returning('id')
-          .where('id', '=', id)
-          .modify(function (queryBuilder) {
-            const userobj ={
-              id: id,
-              username: req.body.username,
-              givenname: req.body.givenname,
-              surname: req.body.surname || '',
-              email: req.body.email,
-              role: req.body.role || 'user',
-              status: req.body.status || 'disabled',
-            }
-            if (password != null) {
-              const salt = bcrypt.genSaltSync();
-              const hash = bcrypt.hashSync(password, salt);
-              userobj.password = hash
-              // An admin resetting a password is usually responding to a
-              // suspected compromise, so it has to evict the account's existing
-              // sessions the same way a self-service reset does - see
-              // middleware/sessionversion.js.
-              userobj.pwchangedat = Math.floor(Date.now() / 1000)
-              if (id == null) {
-                userobj.lastlogondate = null
-                queryBuilder.insert(userobj)
+        var role = req.body.role || 'user';
+        var status = req.body.status || 'disabled';
+        var guard = id == null ? Promise.resolve(null) : lastadmin.checkUpdate(db, id, role, status);
+        guard.then((refusal) => {
+          if (refusal) {
+            logger.main.warn('Refused to update user ' + id + ': ' + refusal.error);
+            return res.status(refusal.status).send({ 'status': 'error', 'error': refusal.error });
+          }
+          console.time('insert');
+          return db.from('users')
+            .returning('id')
+            .where('id', '=', id)
+            .modify(function (queryBuilder) {
+              const userobj ={
+                id: id,
+                username: req.body.username,
+                givenname: req.body.givenname,
+                surname: req.body.surname || '',
+                email: req.body.email,
+                role: role,
+                status: status,
+              }
+              if (password != null) {
+                const salt = bcrypt.genSaltSync();
+                const hash = bcrypt.hashSync(password, salt);
+                userobj.password = hash
+                // An admin resetting a password is usually responding to a
+                // suspected compromise, so it has to evict the account's existing
+                // sessions the same way a self-service reset does - see
+                // middleware/sessionversion.js.
+                userobj.pwchangedat = Math.floor(Date.now() / 1000)
+                if (id == null) {
+                  userobj.lastlogondate = null
+                  queryBuilder.insert(userobj)
+                } else {
+                  queryBuilder.update(userobj)
+                }
               } else {
                 queryBuilder.update(userobj)
               }
-            } else {
-              queryBuilder.update(userobj)
-            }
-          })
-          .returning('id')
-          .then((result) => {
-            console.timeEnd('insert');
-            res.status(200).send({ 'status': 'ok', 'id': result[0] })
-          })
-          .catch((err) => {
-            console.timeEnd('insert');
-            logger.main.error(err)
-            res.status(500).send(err);
-          })
+            })
+            .returning('id')
+            .then((result) => {
+              console.timeEnd('insert');
+              res.status(200).send({ 'status': 'ok', 'id': result[0] })
+            })
+            .catch((err) => {
+              console.timeEnd('insert');
+              logger.main.error(err)
+              res.status(500).send(err);
+            })
+        }).catch((err) => {
+          logger.main.error(err)
+          res.status(500).send(err);
+        })
       } else {
         res.status(400).send({'status': 'error', 'error': 'Error - required field missing' });
       }
@@ -1916,22 +1923,19 @@ router.route('/user/:id')
   })
   .delete(authHelper.isAdmin, function (req, res, next) {
     var id = parseInt(req.params.id, 10);
-    if (id != 1) {
-      logger.main.info('Deleting User ' + id);
-      db.from('users')
-        .del()
-        .where('id', id)
-        .then((result) => {
-          res.status(200).send({ 'status': 'ok' });
-        })
-        .catch((err) => {
-          res.status(500).send(err);
-          logger.main.error(err)
-        })
-    } else {
-      res.status(400).json({ 'error': 'User ID 1 is protected' });
-      logger.main.error('Unable to delete user ID 1')
-    }
+    logger.main.info('Deleting User ' + id);
+    lastadmin.deleteUsers(db, [id], req.user)
+      .then((result) => {
+        if (!result.ok) {
+          logger.main.warn('Refused to delete user ' + id + ': ' + result.error);
+          return res.status(result.status).json({ 'status': 'error', 'error': result.error });
+        }
+        res.status(200).send({ 'status': 'ok' });
+      })
+      .catch((err) => {
+        res.status(500).send(err);
+        logger.main.error(err)
+      })
   });
 
 router.use([handleError]);

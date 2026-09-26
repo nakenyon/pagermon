@@ -575,7 +575,7 @@ describe('POST /api/user/:id', () => {
         chai.request(server)
             .post('/api/user/deleteMultiple')
             .send({
-                deleteList: [2, 3]
+                deleteList: [2, 4]
             })
             .end((err, res) => {
                 should.not.exist(err);
@@ -590,7 +590,7 @@ describe('POST /api/user/:id', () => {
             .post('/api/user/deleteMultiple')
             .set('apikey', 'reallylongkeythatneedstobechanged')
             .send({
-                deleteList: [2, 3]
+                deleteList: [2, 4]
             })
             .end((err, res) => {
                 should.not.exist(err);
@@ -662,7 +662,7 @@ describe('DELETE /api/user/:id', () => {
             role: 'admin'
         });
         chai.request(server)
-            .delete('/api/user/2')
+            .delete('/api/user/4')
             .end((err, res) => {
                 res.status.should.eql(200);
                 res.body.status.should.eql('ok')
@@ -671,7 +671,7 @@ describe('DELETE /api/user/:id', () => {
     });
     it('should delete a user when api key is provided', done => {
         chai.request(server)
-            .delete('/api/user/2')
+            .delete('/api/user/4')
             .set('apikey', 'reallylongkeythatneedstobechanged')
             .end((err, res) => {
                 res.status.should.eql(200);
@@ -679,15 +679,86 @@ describe('DELETE /api/user/:id', () => {
                 done();
             });
     });
-    it('should not allow deleting of user ID 1', done => {
+    // Seeded ids: the users migration inserts the bootstrap admin as id 1 and
+    // the seed deletes it, so useractive = 2, adminactive = 3 (the only active
+    // admin) and admindisabled = 4.
+    //
+    // User ID 1 used to be undeletable. It is only the bootstrap account, so
+    // what is protected now is being able to administer the install at all.
+    const secondAdmin = () => db('users').insert({
+        givenname: 'Second', surname: 'Admin', username: 'adminsecond',
+        password: 'x', email: 'none4@none.com', role: 'admin', status: 'active'
+    });
+    it('should allow deleting user ID 1', done => {
+        db('users').insert({
+            id: 1, givenname: 'Admin', surname: '', username: 'admin',
+            password: 'x', email: 'none@none.com', role: 'admin', status: 'disabled'
+        }).then(() => {
+            chai.request(server)
+                .delete('/api/user/1')
+                .set('apikey', 'reallylongkeythatneedstobechanged')
+                .end((err, res) => {
+                    res.status.should.eql(200);
+                    res.body.status.should.eql('ok')
+                    db('users').where('id', 1).first().then(row => {
+                        should.not.exist(row);
+                        done();
+                    }).catch(done);
+                });
+        }).catch(done);
+    });
+    it('should refuse to delete the last active admin', done => {
         chai.request(server)
-            .delete('/api/user/1')
+            .delete('/api/user/3')
             .set('apikey', 'reallylongkeythatneedstobechanged')
             .end((err, res) => {
                 res.status.should.eql(400);
-                res.body.error.should.eql('User ID 1 is protected')
-                done();
+                res.body.error.should.eql('At least one active admin must remain')
+                db('users').where('id', 3).first().then(row => {
+                    should.exist(row);
+                    done();
+                }).catch(done);
             });
+    });
+    it('should refuse to delete the last active admin in a bulk delete', done => {
+        chai.request(server)
+            .post('/api/user/deleteMultiple')
+            .set('apikey', 'reallylongkeythatneedstobechanged')
+            .send({ deleteList: [3, 4] })
+            .end((err, res) => {
+                res.status.should.eql(400);
+                res.body.error.should.eql('At least one active admin must remain')
+                // all-or-nothing: the disabled admin in the same request survives too
+                db('users').whereIn('id', [3, 4]).then(rows => {
+                    rows.length.should.eql(2);
+                    done();
+                }).catch(done);
+            });
+    });
+    it('should allow deleting an active admin while another remains', done => {
+        secondAdmin().then(() => {
+            chai.request(server)
+                .delete('/api/user/3')
+                .set('apikey', 'reallylongkeythatneedstobechanged')
+                .end((err, res) => {
+                    res.status.should.eql(200);
+                    res.body.status.should.eql('ok')
+                    done();
+                });
+        }).catch(done);
+    });
+    it('should refuse an admin deleting their own account', done => {
+        secondAdmin().then(() => {
+            passportStub.login({ id: 3, username: 'adminactive', role: 'admin' });
+            chai.request(server)
+                .post('/api/user/deleteMultiple')
+                .send({ deleteList: [2, 3] })
+                .end((err, res) => {
+                    res.status.should.eql(400);
+                    res.body.error.should.eql('You cannot delete your own account')
+                    done();
+                });
+        }).catch(done);
     });
     it('should return a 401 when not admin', done => {
         passportStub.login({
@@ -866,5 +937,50 @@ describe('GET /api/userCheck/email/:id', () => {
                 res.type.should.eql('application/json');
                 done();
             });
+    });
+});
+describe('POST /api/user/:id - keeping an active admin', () => {
+    // adminactive (id 3) is the only active admin in the seed.
+    const edit = (fields) => chai.request(server)
+        .post('/api/user/3')
+        .set('apikey', 'reallylongkeythatneedstobechanged')
+        .send(Object.assign({ username: 'adminactive', givenname: 'Active', email: 'none2@none.com' }, fields));
+
+    it('should refuse to demote the last active admin', done => {
+        edit({ role: 'user', status: 'active' }).end((err, res) => {
+            res.status.should.eql(400);
+            res.body.error.should.eql('At least one active admin must remain');
+            db('users').where('id', 3).first().then(row => {
+                row.role.should.eql('admin');
+                done();
+            }).catch(done);
+        });
+    });
+    it('should refuse to disable the last active admin', done => {
+        edit({ role: 'admin', status: 'disabled' }).end((err, res) => {
+            res.status.should.eql(400);
+            res.body.error.should.eql('At least one active admin must remain');
+            done();
+        });
+    });
+    it('should still allow editing the last active admin otherwise', done => {
+        edit({ role: 'admin', status: 'active', surname: 'Renamed' }).end((err, res) => {
+            res.status.should.eql(200);
+            db('users').where('id', 3).first().then(row => {
+                row.surname.should.eql('Renamed');
+                done();
+            }).catch(done);
+        });
+    });
+    it('should allow demoting an admin while another active admin remains', done => {
+        db('users').insert({
+            givenname: 'Second', surname: 'Admin', username: 'adminsecond',
+            password: 'x', email: 'none4@none.com', role: 'admin', status: 'active'
+        }).then(() => {
+            edit({ role: 'user', status: 'active' }).end((err, res) => {
+                res.status.should.eql(200);
+                done();
+            });
+        }).catch(done);
     });
 });

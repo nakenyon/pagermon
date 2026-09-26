@@ -553,9 +553,7 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
         $scope.selectedAll = false;
         angular.forEach($scope.users, function (selected) {
           if (selected.selected) {
-            if (selected.id != 1) {
-              deleteList.push(selected.id);
-            }
+            deleteList.push(selected.id);
           }
         });
         var data = {'deleteList': deleteList};

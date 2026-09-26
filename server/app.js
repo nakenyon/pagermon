@@ -39,7 +39,9 @@ process.on('SIGINT', function() {
 var conf_defaults = require('./config/default.json');
 var confFile = './config/config.json';
 if( ! fs.existsSync(confFile) ) {
-    fs.writeFileSync( confFile, JSON.stringify(conf_defaults,null, 2) );
+    // Not the defaults verbatim: they are public, so each install gets its own
+    // sessionSecret and API keys - see lib/firstboot.js.
+    fs.writeFileSync( confFile, JSON.stringify(require('./lib/firstboot').freshConfig(conf_defaults),null, 2) );
 }
 // load the config file
 var nconf = require('nconf');
@@ -317,6 +319,17 @@ if (process.env.NODE_ENV !== 'test') {
   require('./cron/messageRotation').schedule(db, nconf);
   // Same rationale: drops spent and expired password-reset / email-change tokens.
   require('./cron/tokenCleanup').schedule(db);
+  // Loud at every start until fixed: existing configs are never rewritten.
+  var firstboot = require('./lib/firstboot');
+  firstboot.warnings(nconf.get(), conf_defaults).forEach(function (w) { logger.main.warn('SECURITY: ' + w); });
+  Promise.resolve(databaseReady).then(function (ready) {
+    if (!ready) return;
+    return firstboot.checkUsers(db, conf_defaults).then(function (ws) {
+      ws.forEach(function (w) { logger.main.warn('SECURITY: ' + w); });
+    });
+  }).catch(function (err) {
+    logger.main.error('Default-credential check failed: ' + err.message);
+  });
   Promise.resolve(databaseReady).then(function (ready) {
     if (!ready) throw new Error('Database initialization failed');
     return require('./cron/readerHealth').schedule(nconf);

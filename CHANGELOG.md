@@ -1,3 +1,24 @@
+# Unreleased
+
+* **The bootstrap `admin` account (user ID 1) can now be deleted.** It was
+  permanently protected, which kept exactly the account that often still holds
+  the published default password. The protection that matters is being able to
+  administer the install at all, so the rule is now: an admin cannot delete
+  their own account, and no delete - single or bulk - or edit may leave the
+  install without an active admin. A refused bulk delete removes nobody.
+  * Fixed: the bulk user delete never had the ID 1 check at all (it existed only
+    in the admin UI), and nothing stopped an admin deleting themselves or the
+    last admin, or demoting/disabling the last admin.
+* **New installs get their own secrets.** `config/default.json` is public, and a
+  new config was copied from it verbatim, so every install started with the same
+  `sessionSecret` and the same two example API keys. First boot - Docker or not
+  - now generates a random session secret and API keys.
+* **Startup warns about published defaults still in use**: a default
+  `sessionSecret`, an example API key, or an active account whose password is
+  the default `changeme`. Existing configs are not rewritten - changing the
+  session secret logs everyone out and API keys are configured on readers - so
+  each is logged as a `SECURITY:` warning on every start until fixed.
+
 # 2026.9.26
 
 * Fixed: a Pushover API error - for example a group key with no users or

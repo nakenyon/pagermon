@@ -5,9 +5,11 @@ set -e
 if [ ! -f /data/config.json ]; then
     node -e "
 const fs = require('fs');
-const config = JSON.parse(fs.readFileSync('/app/config/default.json', 'utf8'));
+const defaults = JSON.parse(fs.readFileSync('/app/config/default.json', 'utf8'));
+// Own sessionSecret and API keys rather than the public defaults.
+const config = require('/app/lib/firstboot').freshConfig(defaults);
 fs.writeFileSync('/data/config.json', JSON.stringify(config, null, 2));
-console.log('Initialized /data/config.json from defaults');
+console.log('Initialized /data/config.json from defaults with a new session secret and API keys');
 "
 fi
 

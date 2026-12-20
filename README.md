@@ -176,15 +176,17 @@ the wrong database.
 
 ### Building from source
 
-The repo's `docker-compose.yml` builds both images and wires up two full
+The repo's `docker-compose.yml` pulls the published images and wires up two full
 server+client pairs, as a template for running multiple RTL-SDR dongles against
-separate instances on one host:
+separate instances on one host. Add `docker-compose.dev.yml` to build both images
+from this checkout instead:
 
 ``` bash
 cp .env.example .env
 # edit .env: set API keys, RTL frequencies/device indices, TZ, etc.
 
-docker compose up -d --build
+docker compose up -d                                                      # published images
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build   # build from source
 ```
 
 Delete the second pair if you only need one instance, or copy the block again for a

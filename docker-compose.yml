@@ -76,7 +76,6 @@ services:
 
   # ── Instance 2 ──────────────────────────────────────────────────────────
   pagermon-server2:
-    build: ./server
     image: ghcr.io/nakenyon/pagermon-server:latest
     container_name: pagermon-server2
     ports:

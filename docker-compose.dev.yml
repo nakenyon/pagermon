@@ -1,0 +1,15 @@
+# Build the server and client images from this checkout instead of pulling them:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
+services:
+  pagermon-server1:
+    build: ./server
+    image: pagermon-server:dev
+  pagermon-client1:
+    build: ./client
+    image: pagermon-client:dev
+  pagermon-server2:
+    build: ./server
+    image: pagermon-server:dev
+  pagermon-client2:
+    build: ./client
+    image: pagermon-client:dev

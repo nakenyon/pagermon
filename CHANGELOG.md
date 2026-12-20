@@ -1,4 +1,4 @@
-# Unreleased
+# 2026.12.19
 
 * **The bootstrap `admin` account (user ID 1) can now be deleted.** It was
   permanently protected, which kept exactly the account that often still holds

@@ -7,7 +7,9 @@
 <script>window.pagermonConfig = { passwordReset: <%= passwordReset === true %>, version: "<%= version %>" };</script>
 <script src="/javascripts/auth.main.js?v=<%= version %>"></script>
   <% include global/menu.ejs %>
+<% if (bannerOnLogin) { %>
 <% include global/banner.ejs %>
+<% } %>
 <div id="content" class="container" ng-cloak>
 <ng-view></ng-view>
 </div>

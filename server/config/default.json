@@ -6,6 +6,7 @@
     "frontPopupTitle": "",
     "frontPopupContent": "",
     "bannerEnable": false,
+    "bannerOnLogin": true,
     "bannerSeverity": "info",
     "bannerContent": "",
     "searchLocation": "bottom",

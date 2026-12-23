@@ -1,3 +1,12 @@
+# Unreleased
+
+* **The announcement banner can be hidden on the login page.** A new "Show Banner
+  on Login Page" setting covers the login, registration, password reset and
+  profile pages; the banner above the message list is unaffected. It defaults to
+  on, including for existing configs, so nothing changes until it is unticked.
+* Fixed: the "Info (blue)" banner was purple, because the Bootswatch Paper
+  stylesheet every theme loads defines info alerts that way.
+
 # 2026.12.19
 
 * **The bootstrap `admin` account (user ID 1) can now be deleted.** It was

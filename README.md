@@ -87,8 +87,8 @@ attribution is legally required. It is given because it should be.
 * Keyword highlighting
 * WebSockets support - messages are delivered to clients in near realtime
 * Native browser notifications
-* Admin-editable announcement banner, shown on the login page and above the message
-  list, with info/warning/critical severities — intended for maintenance windows
+* Admin-editable announcement banner, shown above the message list and optionally on
+  the login page, with info/warning/critical severities — intended for maintenance windows
 * Plugin Support - Current Plugins:
     * [Pushover](https://pushover.net/) near realtime muti-device notification service
     * [Prowl](https://prowlapp.com) near realtime iOS notification service with Apple Watch support

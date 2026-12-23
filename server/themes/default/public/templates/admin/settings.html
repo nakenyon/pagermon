@@ -106,7 +106,17 @@
               <div class="col-xs-8 col-sm-9">
                 <div class="checkbox">
                   <label>
-                    <input type="checkbox" name="global.bannerEnable" ng-model="settings.global.bannerEnable"> Show a persistent banner on the login page and above the message list. Useful for announcing maintenance windows.
+                    <input type="checkbox" name="global.bannerEnable" ng-model="settings.global.bannerEnable"> Show a persistent banner above the message list. Useful for announcing maintenance windows.
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="form-group" ng-hide="!settings.global.bannerEnable">
+              <label for="global.bannerOnLogin" class="col-xs-4 col-sm-3 control-label">Show Banner on Login Page</label>
+              <div class="col-xs-8 col-sm-9">
+                <div class="checkbox">
+                  <label>
+                    <input type="checkbox" name="global.bannerOnLogin" ng-model="settings.global.bannerOnLogin"> Also show the banner on the login, registration, password reset and profile pages. This only shows or hides the banner; it does not turn any of those pages on or off. Visitors can read the banner there without logging in.
                   </label>
                 </div>
               </div>

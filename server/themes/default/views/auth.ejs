@@ -10,7 +10,9 @@
 
 <body id="admin-body">
   <% include global/menu.ejs %>
+  <% if (bannerOnLogin) { %>
   <% include global/banner.ejs %>
+  <% } %>
   <div id="content" class="container" ng-cloak>
     <ng-view></ng-view>
   </div>

@@ -214,6 +214,8 @@ app.use(function(req, res, next) {
   // Announcement banner - set here rather than in routes/index.js so the
   // login page (/auth) and admin pages pick it up too
   res.locals.bannerEnable = nconf.get('global:bannerEnable');
+  // Configs saved before this setting existed have no key; keep showing it there.
+  res.locals.bannerOnLogin = nconf.get('global:bannerOnLogin') !== false;
   res.locals.bannerSeverity = nconf.get('global:bannerSeverity');
   res.locals.bannerContent = nconf.get('global:bannerContent');
   // Whether to offer the "Forgot your password?" link. Set here for the same

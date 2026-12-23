@@ -49,6 +49,9 @@ router.route('/settingsData')
         nconf.load();
         let settings = healthConfig.publicSettings(nconf.get(), req.isAuthenticated() && req.user.role === 'admin');
         // logger.main.debug(util.format('Config:\n\n%o',settings));
+        // Unset means shown (see app.js), so the checkbox has to say so too.
+        if (settings.global && settings.global.bannerOnLogin === undefined)
+            settings.global.bannerOnLogin = true;
         let plugins = [];
         fs.readdirSync('./plugins').forEach(file => {
             if (file.endsWith('.json')) {

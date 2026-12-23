@@ -11,6 +11,9 @@
   var _bannerIcon = _bannerSeverity === 'critical' ? 'fa-exclamation-triangle'
                   : _bannerSeverity === 'warning'  ? 'fa-exclamation-circle'
                   : 'fa-info-circle';
+  // Bootswatch Paper (loaded by every theme) makes .alert-info purple, so
+  // info sets its own blue. White text on #1976d2 meets WCAG AA contrast.
+  var _bannerStyle = _bannerClass === 'alert-info' ? ' background-color: #1976d2;' : '';
 %>
 <% if (_bannerOn) { %>
   <div class="container-fluid announcement-banner">
@@ -19,7 +22,7 @@
          know about .announcement-banner. Centered + bumped size for
          at-a-glance readability. -->
     <div class="alert <%= _bannerClass %>" role="alert"
-         style="text-align: center; font-size: 1.25em; margin-bottom: 10px;">
+         style="text-align: center; font-size: 1.25em; margin-bottom: 10px;<%= _bannerStyle %>">
       <i class="fa <%= _bannerIcon %>"></i>
       <%- bannerContent %>
     </div>

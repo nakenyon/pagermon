@@ -1,4 +1,4 @@
-# Unreleased
+# 2026.12.23
 
 * **The announcement banner can be hidden on the login page.** A new "Show Banner
   on Login Page" setting covers the login, registration, password reset and

@@ -1,4 +1,4 @@
-# Unreleased
+# 2026.12.29
 
 * **New theme: Dracula.** The Dark layout in the Dracula palette, set in the Hack
   monospace font.

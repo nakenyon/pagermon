@@ -1,3 +1,13 @@
+# Unreleased
+
+* Fixed: in the message list, the agency sat about 9px lower than the alias and
+  the rest of the row when using a Font Awesome 5 SVG kit.
+* In the `default`, `Dark` and `Dracula` themes, the system filter sits beside the
+  other message list buttons, as in the compact themes, instead of wrapping below.
+* Every theme now shows the seconds in a page's time. Only Compact Dark did.
+* The client now logs the squelch level at startup. `rtl_fm` only reports the
+  gain.
+
 # 2026.12.29
 
 * **New theme: Dracula.** The Dark layout in the Dracula palette, set in the Hack

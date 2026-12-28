@@ -13,9 +13,8 @@
 
 (function () {
   var config = window.pagermonConfig || {};
-  // Each theme's own timestamp format. Compact Dark shows seconds; the other
-  // three do not. Preserved exactly as each theme had it.
-  var timeFormat = config.timeFormat || 'HH:mm';
+  // A theme can set its own timestamp format; all of them currently show seconds.
+  var timeFormat = config.timeFormat || 'HH:mm:ss';
 
   var app = angular.module('app', ['ngRoute', 'ngResource', 'ngCookies', 'angular-highlight', 'ui.bootstrap'])
 

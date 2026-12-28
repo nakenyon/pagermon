@@ -66,35 +66,36 @@
         <% include global/search.ejs %>
       <% } %>
       <% include global/pagination.ejs %>
+      <div class="message-toolbar">
+        <div class="btn-group" data-toggle="buttons">
+          <button type="button" class="btn btn-default btn-sm" ng-click="updateData();" aria-label="Refresh" title="Refresh Messages"><i class="fa fa-refresh {{spinner}}" aria-hidden="true"></i></button>
+          <button type="button" ng-if="notificationSupport == true" class="btn btn-default btn-sm" ng-class="{active: notificationEnabled == 'true'}" ng-click="toggleNotifications();" aria-label="Notifications" title="Toggle Browser Notifications">
+            <i class="fa fa-bell" aria-hidden="true"></i></button>
+        <span class="dropdown">
+          <button class="btn btn-default btn-sm dropdown-toggle" type="button" data-toggle="dropdown" title="Message Limit">{{init.limit}} <span class="caret"></span></button>
+          <ul class="dropdown-menu" role="menu" style="margin-top: 9px;">
+            <li ng-class="{disabled:init.limit == 10}"><a href="#" ng-click="setCookie('messageLimit', 10);">10</a></li>
+            <li ng-class="{disabled:init.limit == 20}"><a href="#" ng-click="setCookie('messageLimit', 20);">20</a></li>
+            <li ng-class="{disabled:init.limit == 50}"><a href="#" ng-click="setCookie('messageLimit', 50);">50</a></li>
+            <li ng-class="{disabled:init.limit == 100}"><a href="#" ng-click="setCookie('messageLimit', 100);">100</a></li>
+          </ul>
+        </span>
+        <span class="dropdown" ng-if="systemFilter.any">
+          <button class="btn btn-default btn-sm dropdown-toggle" type="button" data-toggle="dropdown" title="Filter by System">{{systemFilterLabel()}} <span class="caret"></span></button>
+          <ul class="dropdown-menu" role="menu" style="margin-top: 9px;">
+            <li><a href="#" ng-click="selectAllSystems();">All systems</a></li>
+            <li class="divider"></li>
+            <li ng-repeat="sys in systemFilter.systems"><a href="#" ng-click="toggleSystem(sys.id);">
+              <i class="fa fa-fw" ng-class="systemFilter.selected[sys.id] ? 'fa-check-square-o' : 'fa-square-o'"></i>
+              {{sys.label || sys.name}}</a></li>
+          </ul>
+        </span>
+        </div>
+      </div>
       <table class="table table-condensed table-hover table-striped valign">
         <thead class="thead-default">
           <tr>
-            <th colspan="2">
-                <div class="btn-group" data-toggle="buttons">
-                  <button type="button" class="btn btn-default btn-sm" ng-click="updateData();" aria-label="Refresh" title="Refresh Messages"><i class="fa fa-refresh {{spinner}}" aria-hidden="true"></i></button>
-                  <button type="button" ng-if="notificationSupport == true" class="btn btn-default btn-sm" ng-class="{active: notificationEnabled == 'true'}" ng-click="toggleNotifications();" aria-label="Notifications" title="Toggle Browser Notifications">
-                    <i class="fa fa-bell" aria-hidden="true"></i></button>
-                <span class="dropdown">
-                  <button class="btn btn-default btn-sm dropdown-toggle" type="button" data-toggle="dropdown" title="Message Limit">{{init.limit}} <span class="caret"></span></button>
-                  <ul class="dropdown-menu" role="menu" style="margin-top: 9px;">
-                    <li ng-class="{disabled:init.limit == 10}"><a href="#" ng-click="setCookie('messageLimit', 10);">10</a></li>
-                    <li ng-class="{disabled:init.limit == 20}"><a href="#" ng-click="setCookie('messageLimit', 20);">20</a></li>
-                    <li ng-class="{disabled:init.limit == 50}"><a href="#" ng-click="setCookie('messageLimit', 50);">50</a></li>
-                    <li ng-class="{disabled:init.limit == 100}"><a href="#" ng-click="setCookie('messageLimit', 100);">100</a></li>
-                  </ul>
-                </span>
-                <span class="dropdown" ng-if="systemFilter.any">
-                  <button class="btn btn-default btn-sm dropdown-toggle" type="button" data-toggle="dropdown" title="Filter by System">{{systemFilterLabel()}} <span class="caret"></span></button>
-                  <ul class="dropdown-menu" role="menu" style="margin-top: 9px;">
-                    <li><a href="#" ng-click="selectAllSystems();">All systems</a></li>
-                    <li class="divider"></li>
-                    <li ng-repeat="sys in systemFilter.systems"><a href="#" ng-click="toggleSystem(sys.id);">
-                      <i class="fa fa-fw" ng-class="systemFilter.selected[sys.id] ? 'fa-check-square-o' : 'fa-square-o'"></i>
-                      {{sys.label || sys.name}}</a></li>
-                  </ul>
-                </span>
-                </div>
-            </th>
+            <th colspan="2"></th>
             <% if (systems && systems.length > 1) { %>
               <th class="noMobile noSmall" style="text-align: center;">System</th>
             <% } %>
@@ -201,7 +202,7 @@
       hidecapcode: <%= hidecapcode ? 'true' : 'false' %>,
       showsource: <%= showsource ? 'true' : 'false' %>,
       pdwmode: <%= pdwmode ? 'true' : 'false' %>,
-      timeFormat: "HH:mm"
+      timeFormat: "HH:mm:ss"
     };
   </script>
   <script src="/javascripts/messages.main.js?v=<%= version %>"></script>

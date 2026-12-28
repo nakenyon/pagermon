@@ -46,3 +46,17 @@
       .navbar .form-control { font-size: 13px !important; min-height: 37px; }
     </style>
 <% } %>
+    <style>
+      .message-toolbar { padding-left: 5px; }
+      /* Font Awesome 5's .fa-lg overrides .fa-stack's vertical-align, dropping the
+         icon to the baseline and pushing the agency beside it out of line with the
+         rest of the row. The kit's CSS loads after this, hence !important. */
+      .fa-stack { vertical-align: middle !important; }
+      /* The icon is taller than a line of text, which put the agency up to a pixel
+         off the alias when a message wrapped. Take the icon out of the line's
+         height and give the cell that space as padding, so rows stay as tall. */
+      td > .fa-stack:has(+ strong) { margin-top: -.5em; margin-bottom: -.5em; }
+      td > .fa-stack + strong { vertical-align: baseline !important; }
+      .table > tbody > tr > td:has(> .fa-stack + strong) { padding-top: calc(5px + .08em); padding-bottom: calc(5px + .08em); }
+      .table > tbody > tr > td:has(> .fa-stack.fa-lg + strong) { padding-top: calc(5px + .41em); padding-bottom: calc(5px + .41em); }
+    </style>

@@ -75,6 +75,14 @@ run_rtl_fm() {
     [ -n "$RTL_FM_EXTRA_ARGS" ] && set -- "$@" $RTL_FM_EXTRA_ARGS
     set -- "$@" -
 
+    # rtl_fm logs the gain it sets but never the squelch. This must go to stderr:
+    # stdout is the sample stream piped into multimon-ng.
+    if [ "$SQUELCH" = "0" ]; then
+        echo "Squelch disabled (level 0)." >&2
+    else
+        echo "Squelch level set to $SQUELCH." >&2
+    fi
+
     rtl_fm "$@"
 }
 

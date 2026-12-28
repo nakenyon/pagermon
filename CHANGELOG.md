@@ -1,4 +1,4 @@
-# Unreleased
+# 2026.12.28
 
 * Fixed (client): pages that are blank once control codes such as `<NUL>` or a
   timestamp are stripped are no longer sent. The server rejects blank messages,

@@ -1,4 +1,4 @@
-# Unreleased
+# 2026.12.30
 
 * Fixed: in the message list, the agency sat about 9px lower than the alias and
   the rest of the row when using a Font Awesome 5 SVG kit.

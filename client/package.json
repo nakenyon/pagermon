@@ -1,6 +1,6 @@
 {
   "name": "pagermon-client",
-  "version": "2026.12.29",
+  "version": "2026.12.30",
   "description": "",
   "main": "reader.js",
   "dependencies": {

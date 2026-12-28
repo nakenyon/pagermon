@@ -1,3 +1,10 @@
+# Unreleased
+
+* Fixed (client): pages that are blank once control codes such as `<NUL>` or a
+  timestamp are stripped are no longer sent. The server rejects blank messages,
+  so each one logged "address or message missing" and was retried 10 times. They
+  still appear in the reader log as the raw line.
+
 # 2026.12.23
 
 * **The announcement banner can be hidden on the login page.** A new "Show Banner

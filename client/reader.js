@@ -191,7 +191,10 @@ rl.on('line', (line) => {
 
   // filter out most false hits
   // if too much junk data, make sure '-p' option isn't enabled in multimon
-  if (address.length > 2 && message) {
+  // Check the text actually being sent, not just the raw one: a page holding only
+  // control codes (e.g. <NUL>) or a timestamp is blank once cleaned up, and the
+  // server rejects blank messages, so it would be retried 10 times for nothing.
+  if (address.length > 2 && message && String(trimMessage || '').trim()) {
     var padAddress = padDigits(address,7);
     console.log(colors.red(time+': ')+colors.yellow(padAddress+': ')+colors.success(trimMessage));
     // now send the message

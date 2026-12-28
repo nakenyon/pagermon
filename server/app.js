@@ -48,13 +48,12 @@ var nconf = require('nconf');
     nconf.file({file: confFile});
     nconf.load();
 
-//Load current theme
+// Default theme; visitors can pick their own, see lib/appearance.js
 var theme = nconf.get('global:theme')
 // set the theme if none found, for backwards compatibility
 if (!theme) {
   nconf.set('global:theme', "default");
   nconf.save();
-  var theme = nconf.get('global:theme')
 }
 
 var dbtype = nconf.get('database:type');
@@ -99,10 +98,10 @@ var auth = require('./routes/auth');
 
 var port = normalizePort(process.env.PORT || '3000');
 var app = express();
+var appearance = require('./lib/appearance');
     app.locals.databaseReady = Promise.resolve(databaseReady);
     app.set('port', port);
     // view engine setup
-    app.set('views', path.join(__dirname,'themes',theme, 'views'));
     app.set('view engine', 'ejs');
     app.set('trust proxy', 'loopback, linklocal, uniquelocal');
 
@@ -138,7 +137,9 @@ adminio.on('connection', function (socket) {
 //    });
 });
 
-app.use(favicon(path.join(__dirname,'themes',theme, 'public', 'favicon.ico')));
+app.use(favicon(path.join(appearance.THEMES_DIR, appearance.defaultTheme(), 'public', 'favicon.ico')));
+// Before anything that can fail, so error pages use the visitor's theme too.
+app.use(appearance.middleware);
 
 // set socket.io to be shared across all modules
 app.use(function(req,res,next){
@@ -202,7 +203,7 @@ app.use(passport.session()); // persistent login sessions
 // session issued before the account's last password change.
 app.use(require('./middleware/sessionversion').check);
 app.use(flash());
-app.use(express.static(path.join(__dirname,'themes',theme, 'public')));
+app.use(appearance.staticFiles);
 // Fallback for assets that are identical across every theme (auth.main.js and the
 // auth partials). Mounted after the theme so a theme file still wins when present -
 // a theme only needs to ship the files it actually restyles.
@@ -265,7 +266,7 @@ app.use(function(err, req, res, next) {
 
   // render the error page
   res.status(err.status || 500);
-  res.render(path.join(__dirname,'themes',theme, 'views', 'global', 'error'), { title: title }, function(renderErr, html) {
+  res.render('global/error', { title: title }, function(renderErr, html) {
     if (!renderErr) return res.send(html);
     // Log it - until now a broken error page failed silently.
     logger.main.error('Error page failed to render: ' + renderErr.message);

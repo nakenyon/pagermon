@@ -1,0 +1,52 @@
+<% if (typeof appearance !== 'undefined') { %>
+        <li class="dropdown" id="appearance-menu">
+          <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false"><span class="fa fa-fw fa-paint-brush"></span> Appearance <span class="caret"></span></a>
+          <div class="dropdown-menu" style="padding: 15px; min-width: 370px;">
+            <div class="form-group">
+              <label for="appearance-theme">Theme</label>
+              <select id="appearance-theme" class="form-control" data-cookie="pagermon_theme">
+                <option value="">Site default (<%= appearance.defaultTheme %>)</option>
+                <% appearance.themes.forEach(function (name) { %>
+                <option value="<%= name %>"<%= appearance.chosenTheme === name ? ' selected' : '' %>><%= name === 'default' ? 'Default' : name %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="appearance-font">Font</label>
+              <select id="appearance-font" class="form-control" data-cookie="pagermon_font">
+                <option value="">Theme default</option>
+                <% [false, true].forEach(function (mono) { %>
+                <optgroup label="<%= mono ? 'Monospaced' : 'Proportional' %>">
+                  <% appearance.fonts.filter(function (f) { return !!f.mono === mono; }).forEach(function (f) { %>
+                  <option value="<%= f.id %>"<%= appearance.font && appearance.font.id === f.id ? ' selected' : '' %>><%= f.name %></option>
+                  <% }); %>
+                </optgroup>
+                <% }); %>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="appearance-size">Font size</label>
+              <select id="appearance-size" class="form-control" data-cookie="pagermon_fontsize">
+                <option value="">Default</option>
+                <% appearance.sizes.forEach(function (pt) { %>
+                <option value="<%= pt %>"<%= appearance.size === pt ? ' selected' : '' %>><%= pt %> pt</option>
+                <% }); %>
+              </select>
+            </div>
+          </div>
+        </li>
+        <style>
+          #appearance-menu select.form-control { font-size: 13px !important; }
+          /* Bootstrap caps the phone menu at 340px, which hides the last control. */
+          @media (max-width: 767px) { .navbar-fixed-top .navbar-collapse { max-height: calc(100vh - 64px); } }
+        </style>
+        <script>
+          $('#appearance-menu .dropdown-menu').on('click', function (e) { e.stopPropagation(); });
+          $('#appearance-menu select').on('change', function () {
+            // Read by lib/appearance.js. An empty choice expires the cookie.
+            document.cookie = $(this).data('cookie') + '=' + encodeURIComponent(this.value) +
+              '; path=/; samesite=lax; max-age=' + (this.value ? 31536000 : 0);
+            location.reload();
+          });
+        </script>
+<% } %>

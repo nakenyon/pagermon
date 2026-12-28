@@ -707,3 +707,10 @@ input[type=text].search-input:focus {
     box-shadow: none;
     outline: 0;
 }
+
+
+/* The Appearance menu holds labels and inputs, which this theme draws in white,
+ * so it cannot sit on the white dropdown the link menus use. */
+#appearance-menu .dropdown-menu {
+    background-color: #292929;
+}

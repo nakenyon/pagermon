@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html ng-app=app lang="en">
+<% include global/header.ejs %>
+<!-- Inlined and minified below <script src="/javascripts/angular-textreplace.js"></script>-->
+<script>angular.module("angular-highlight",[]).directive("highlight",function(){return{link:function(e,t,h){h.highlightClass||(h.highlightClass="angular-highlight");var l=function(t,l){var a=function(e,t){for(var h=0;h<t.length;h++){var l=new RegExp(t[h].match,"gi");if(e.search(l)>-1)return t[h]}}(t,e.replacement);if("replace"==a.highlight)var r=new RegExp(a.match),i=t.replace(r,a.replace);else i=a.highlight?'<a href="/?q='+t+'" data-toggle="popover" class="'+h.highlightClass+'" title="'+a.replace+'" onmouseenter="$(this).tooltip(\'show\')">'+t+"</a>":'<a href="/?q='+t+'" data-toggle="popover" title="'+a.replace+'" onmouseenter="$(this).tooltip(\'show\')">'+t+"</a>";return i};e.$watch("replacement",function(){if(!e.replacement||""==e.replacement)return t.html(e.highlight),!1;var h=function(e){var t,h=e.length,l=[];for(t=0;t<h;t++)l.push(e[t].match.replace(new RegExp("^ | $","g"),""));return l}(e.replacement),a=new RegExp(h.join("|"),"gmi"),r=e.highlight.replace(a,l);t.html(r)})},replace:!1,scope:{highlight:"=",replacement:"="}}});</script>
+<base href="/">
+<% if (frontPopupEnable) { %>
+  <div class="modal fade bs-example-modal-lg" tabindex="-1" role="dialog" aria-labelledby="myLargeModalLabel" aria-hidden="true" id="discModal" id="onload">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <button type="button" class="close" data-dismiss="modal">x</button>
+          <h4 class="modal-title"><i class="fa fa-exclamation-circle"></i><%= frontPopupTitle %></h4>
+        </div>
+        <div class="modal-body">
+        <%- frontPopupContent %>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-default ok" data-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    $(document).ready(function() {
+      if ($.cookie("modal_cookie") == null) {
+        $('#discModal').appendTo("body");
+        function show_modal(){
+          $('#discModal').modal();
+        }
+        window.setTimeout(show_modal, 3000);
+        }
+      $(".ok").click(function() {
+        $.cookie('modal_cookie', 'true', { expires: 183, path: '/' });
+      });
+    });
+  </script>
+  <% } %>
+</head>
+
+<body id="home-body">
+
+<% include global/menu.ejs %>
+
+<% include global/banner.ejs %>
+
+<div id="content" class="container-fluid" ng-cloak>
+
+  <ng-view></ng-view>
+
+  <!-- Template -->
+
+  <script type="text/ng-template" id="/messages.html">
+  <div ng-show="loading" class="loading"><i class="fa fa-spinner fa-spin"></i></div>
+    <p></p>
+    <div class="row">
+      <%
+        // Unset on installs predating the setting, where the search bar sat at
+        // the bottom - keep that as the default rather than letting the strict
+        // comparisons below silently drop it off the page entirely.
+        var searchAt = (typeof searchLocation == 'undefined') ? 'bottom' : searchLocation;
+        var searchTop = (searchAt === 'top' || searchAt === 'both');
+        var searchBottom = (searchAt === 'bottom' || searchAt === 'both');
+      %>
+      <% if (searchTop) { var searchPos = 'top'; %>
+        <% include global/search.ejs %>
+      <% } %>
+      <% include global/pagination.ejs %>
+      <table class="table table-condensed table-hover table-striped valign">
+        <thead class="thead-default">
+          <tr>
+            <th colspan="2">
+                <div class="btn-group" data-toggle="buttons">
+                  <button type="button" class="btn btn-default btn-sm" ng-click="updateData();" aria-label="Refresh" title="Refresh Messages"><i class="fa fa-refresh {{spinner}}" aria-hidden="true"></i></button>
+                  <button type="button" ng-if="notificationSupport == true" class="btn btn-default btn-sm" ng-class="{active: notificationEnabled == 'true'}" ng-click="toggleNotifications();" aria-label="Notifications" title="Toggle Browser Notifications">
+                    <i class="fa fa-bell" aria-hidden="true"></i></button>
+                <span class="dropdown">
+                  <button class="btn btn-default btn-sm dropdown-toggle" type="button" data-toggle="dropdown" title="Message Limit">{{init.limit}} <span class="caret"></span></button>
+                  <ul class="dropdown-menu" role="menu" style="margin-top: 9px;">
+                    <li ng-class="{disabled:init.limit == 10}"><a href="#" ng-click="setCookie('messageLimit', 10);">10</a></li>
+                    <li ng-class="{disabled:init.limit == 20}"><a href="#" ng-click="setCookie('messageLimit', 20);">20</a></li>
+                    <li ng-class="{disabled:init.limit == 50}"><a href="#" ng-click="setCookie('messageLimit', 50);">50</a></li>
+                    <li ng-class="{disabled:init.limit == 100}"><a href="#" ng-click="setCookie('messageLimit', 100);">100</a></li>
+                  </ul>
+                </span>
+                <span class="dropdown" ng-if="systemFilter.any">
+                  <button class="btn btn-default btn-sm dropdown-toggle" type="button" data-toggle="dropdown" title="Filter by System">{{systemFilterLabel()}} <span class="caret"></span></button>
+                  <ul class="dropdown-menu" role="menu" style="margin-top: 9px;">
+                    <li><a href="#" ng-click="selectAllSystems();">All systems</a></li>
+                    <li class="divider"></li>
+                    <li ng-repeat="sys in systemFilter.systems"><a href="#" ng-click="toggleSystem(sys.id);">
+                      <i class="fa fa-fw" ng-class="systemFilter.selected[sys.id] ? 'fa-check-square-o' : 'fa-square-o'"></i>
+                      {{sys.label || sys.name}}</a></li>
+                  </ul>
+                </span>
+                </div>
+            </th>
+            <% if (systems && systems.length > 1) { %>
+              <th class="noMobile noSmall" style="text-align: center;">System</th>
+            <% } %>
+            <% if (showsource) { %>
+              <th class="noMobile noSmall" style="text-align: center;">Src</th>
+            <% } %>
+            <% if (!hidecapcode || (login && user.role == 'admin')) { %>
+              <th class="noMobile" style="text-align: center;"><span class="noSmall">Capcode</span></th>
+            <% } %>
+            <th class="noMobile noSmall"></th>
+            <th class="noMobile noSmall"></th>
+            <th style="text-align: center;">Message
+              <span ng-if="filter || hasQuery" class="pull-left" style="vertical-align: middle; padding-right: 10px;">
+                  <strong>Filter:</strong> <a ng-href="/" style="margin-bottom: 3px;" class="btn btn-primary btn-xs">{{filter || origQuery}} <i class="fa fa-fw fa-times"></i></a>
+              </span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr ng-repeat="message in messages | filter: search">
+            <td class="shrink noMobile noSmall">{{message.date}}</td>
+            <td class="shrink">{{message.timestamp}}</td>
+            <% if (systems && systems.length > 1) { %>
+              <td class="shrink noMobile noSmall clickable-td" style="background-color: {{message.system_color || 'grey'}}; text-align: center;">
+                <span class="small" style="color: white; font-family: monospace;"><strong>{{message.system_name}}</strong></span>
+              </td>
+            <% } %>
+            <% if (showsource) { %>
+              <td class="shrink noMobile noSmall clickable-td" uib-popover-template="'templates/popover.html'" popover-append-to-body=true ng-click="popoverEl = 'source'" popover-trigger="'outsideClick'" style="background-color: {{message.color || 'grey'}}; text-align: center;">
+                <span class="small" style="color: white; font-family: monospace;"><strong>{{message.source}}</strong></span>
+              </td>
+            <% } %>
+            <% if (!hidecapcode || (login && user.role == 'admin')) { %>
+              <td class="shrink noMobile noSmall clickable-td" uib-popover-template="'templates/popover.html'" popover-append-to-body=true ng-click="popoverEl = 'address'" popover-trigger="'outsideClick'" style="background-color: {{message.color || 'grey'}}; text-align: center;">
+                <span class="small" style="color: white; font-family: monospace;"><strong>{{message.address}}</strong></span>
+              </td>
+            <% } %>
+            <td class="shrink clickable-td" ng-if="message.agency" uib-popover-template="'templates/popover.html'" popover-append-to-body=true ng-click="popoverEl = 'agency'" popover-trigger="'outsideClick'">
+              <% if (iconsize == 'small') { %>
+              <span class="fa-stack fa-fw" style="color: {{message.color || 'grey'}};">
+              <% } else { %>
+              <span class="fa-stack fa-lg fa-fw" style="color: {{message.color || 'grey'}};">
+              <% } %>
+                <i class="fa fa-circle fa-stack-2x"></i>
+                <i ng-if="message.icon" class="fa fa-{{message.icon}} fa-stack-1x fa-inverse"></i>
+                <i ng-if="!message.icon" class="fa fa-question fa-stack-1x fa-inverse"></i>
+              </span>
+              <strong style="vertical-align: middle;">{{message.agency || ''}}</strong>
+            </td>
+            <td class="shrink" ng-if="!message.agency">
+              <% if (iconsize == 'small') { %>
+              <span class="fa-stack fa-fw" style="color: {{message.color || 'grey'}};">
+              <% } else { %>
+              <span class="fa-stack fa-lg fa-fw" style="color: {{message.color || 'grey'}};">
+              <% } %>
+                <i class="fa fa-circle fa-stack-2x"></i>
+                <i ng-if="message.icon" class="fa fa-{{message.icon}} fa-stack-1x fa-inverse"></i>
+                <i ng-if="!message.icon" class="fa fa-question fa-stack-1x fa-inverse"></i>
+              </span>
+              <strong style="vertical-align: middle;"></strong>
+            </td>
+            <td class="shrink noMobile clickable-td"
+                uib-popover-template="'templates/popover.html'" popover-append-to-body=true
+                ng-click="popoverEl = 'alias'" popover-trigger="'outsideClick'">
+              <span class="alias-name" style="--alias: {{message.color || 'white'}};">{{message.alias || 'Unknown'}}</span>
+            </td>
+            <td class="expand">
+              <div highlight="message.message" replacement="init.replaceText" class="pagerMessage"></div>
+            </td>
+        </tbody>
+      </table>
+    </div>
+  <div class="row" ng-if="messages.length == 0">
+    <div class="col-sm-8 col-sm-offset-2" style="text-align: center; vertical-align: middle;">
+      <h4>No messages found!</h4>
+      <div ng-if="hasQuery"><p>Consider broadening your search terms and try again.</p></div>
+      <div ng-if="!hasQuery"><p>Have you loaded any message data yet?</p>
+        <p>If you believe you reached this message by error, <a href="https://github.com/nakenyon/pagermon/issues"
+                                                                target="_blank">log an issue.</a></p>
+      </div>
+      </div>
+    </div>
+    <% if (searchBottom) { var searchPos = 'bottom'; %>
+      <% include global/search.ejs %>
+    <% } %>
+    <% include global/pagination.ejs %>
+
+  </div>
+  </script>
+
+  <script type="text/ng-template" id="/messageDetails.html">
+    <h1>{{ message.address }}</h1>
+    note: <textarea>{{ message.message }}</textarea>
+  </script>
+
+  <script>
+    window.pagermonConfig = {
+      version: "<%= version %>",
+      // Rendered exactly as the inline version did: this is a string, and is
+      // the string "false" when logged out. See messages.main.js.
+      user: "<%= user %>",
+      role: "<%= (user && user.role) ? user.role : '' %>",
+      login: <%= login ? 'true' : 'false' %>,
+      apisecurity: <%= apisecurity ? 'true' : 'false' %>,
+      hidecapcode: <%= hidecapcode ? 'true' : 'false' %>,
+      showsource: <%= showsource ? 'true' : 'false' %>,
+      pdwmode: <%= pdwmode ? 'true' : 'false' %>,
+      timeFormat: "HH:mm"
+    };
+  </script>
+  <script src="/javascripts/messages.main.js?v=<%= version %>"></script>
+
+</div>
+
+<% include global/footer.ejs %>

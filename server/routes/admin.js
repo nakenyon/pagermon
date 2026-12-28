@@ -7,6 +7,7 @@ var logger = require('../log');
 var util = require('util');
 var passport = require('../auth/local'); // pass passport for configuration
 const authHelper = require('../middleware/authhelper')
+const appearance = require('../lib/appearance');
 const healthConfig = require('../lib/readerhealthconfig');
 const readerHealth = require('../lib/readerhealth');
 const db = require('../knex/knex');
@@ -60,16 +61,8 @@ router.route('/settingsData')
                     plugins.push(pConf);
             }
         });
-        // A directory under ./themes is only selectable if it can actually be
-        // rendered, i.e. it has a views/ dir. This filters out ./themes/_shared,
-        // which holds assets common to every theme rather than a theme itself.
-        let themes = [];
-        fs.readdirSync('./themes').forEach(file => {
-            if (fs.existsSync(`./themes/${file}/views`))
-                themes.push(file)
-        });
         // logger.main.debug(util.format('Plugin Config:\n\n%o',plugins));
-        let data = { "settings": settings, "plugins": plugins, "themes": themes }
+        let data = { "settings": settings, "plugins": plugins, "themes": appearance.themes }
         res.json(data);
     })
     .post(authHelper.isAdmin, healthCsrf, async function (req, res, next) {

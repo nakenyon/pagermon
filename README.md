@@ -105,7 +105,10 @@ attribution is legally required. It is given because it should be.
 
 ### Themes
 
-Four themes ship in the image, selectable under `/admin/settings`:
+Five themes ship in the image. Anyone can pick a theme, font and font size from the
+**Appearance** menu in the navbar, logged in or not; the choice is a cookie, so
+it applies to that browser only. The theme under `/admin/settings` is what people
+see until they choose, and changing it needs no restart.
 
 | Theme | |
 |---|---|
@@ -113,9 +116,11 @@ Four themes ship in the image, selectable under `/admin/settings`:
 | `Dark` | dark treatment of the default layout |
 | `Compact Dark` | denser layout, dark |
 | `Compact Default` | denser layout, light |
+| `Dracula` | the `Dark` layout in the [Dracula](https://draculatheme.com) palette, set in [Hack](https://sourcefoundry.org/hack/) |
 
 Each theme carries its own copy of `views/global/` and the admin templates, so a
-feature added to one has to be added to all four.
+feature added to one has to be added to all five. Files common to every theme live in `themes/_shared`. Bundled
+fonts are listed in `server/lib/appearance.js`.
 
 ### Screenshots
 

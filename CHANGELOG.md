@@ -1,3 +1,16 @@
+# Unreleased
+
+* **New theme: Dracula.** The Dark layout in the Dracula palette, set in the Hack
+  monospace font.
+* **Everyone can choose their own theme, font and font size** from the new
+  Appearance menu in the navbar, without logging in. The choice is a cookie, so
+  it applies to that browser only. Nine fonts are bundled, including Hack, JetBrains Mono, Inter and
+  the accessibility fonts Atkinson Hyperlegible and OpenDyslexic.
+* The theme in `/admin/settings` is now the default for people who have not
+  chosen, and changing it no longer needs a restart.
+* The GitHub link in the footer, and the "log an issue" link shown when there are
+  no messages, now go to this fork.
+
 # 2026.12.28
 
 * Fixed (client): pages that are blank once control codes such as `<NUL>` or a

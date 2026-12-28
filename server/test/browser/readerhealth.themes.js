@@ -28,7 +28,7 @@ function contrast(foreground, background) {
     const browser = await chromium.launch({ headless: true });
     try {
         if (output) fs.mkdirSync(output, { recursive: true });
-        for (const theme of ['default', 'Compact Default', 'Dark', 'Compact Dark']) {
+        for (const theme of ['default', 'Compact Default', 'Dark', 'Compact Dark', 'Dracula']) {
             for (const width of [1280, 390]) {
                 const page = await browser.newPage({ viewport: { width, height: 1000 } });
                 const errors = [];
@@ -80,15 +80,19 @@ function contrast(foreground, background) {
                         return { selector, color: s.color, background: effectiveBackground(el) };
                     });
                 });
-                if (theme.includes('Dark')) {
-                    assert.equal(colors[0].background, 'rgb(41, 41, 41)', theme + ' ' + width + ': dark panel background');
-                    assert.equal(colors[1].background, 'rgb(30, 30, 30)', theme + ' ' + width + ': dark panel heading');
+                const dark = theme === 'Dracula'
+                    ? { panel: 'rgb(40, 42, 54)', heading: 'rgb(33, 34, 44)', focus: 'rgb(255, 121, 198)' }
+                    : { panel: 'rgb(41, 41, 41)', heading: 'rgb(30, 30, 30)', focus: 'rgb(248, 89, 89)' };
+                if (theme.includes('Dark') || theme === 'Dracula') {
+                    assert.equal(colors[0].background, dark.panel, theme + ' ' + width + ': dark panel background');
+                    assert.equal(colors[1].background, dark.heading, theme + ' ' + width + ': dark panel heading');
                     for (const item of colors) assert(contrast(item.color, item.background) >= 4.5,
                         theme + ' ' + width + ': low contrast for ' + JSON.stringify(item));
                     // Check mobile inputs and focused/hovered controls too, not
                     // only panels. An unclosed media rule previously hid these.
                     await page.locator('input.form-control').first().focus();
-                    assert.equal(await page.locator('input.form-control').first().evaluate(el => getComputedStyle(el).borderTopColor), 'rgb(248, 89, 89)');
+                    await page.waitForTimeout(350); // Paper's transition
+                    assert.equal(await page.locator('input.form-control').first().evaluate(el => getComputedStyle(el).borderTopColor), dark.focus);
                     await page.locator('.btn-default').first().hover();
                     await page.waitForTimeout(350); // Paper's transition
                     const button = await page.locator('.btn-default').first().evaluate(el => ({ color: getComputedStyle(el).color, background: getComputedStyle(el).backgroundColor }));

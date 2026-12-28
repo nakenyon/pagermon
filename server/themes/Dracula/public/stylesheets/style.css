@@ -1,0 +1,873 @@
+/* Dracula theme (https://draculatheme.com), set in Hack.
+ *
+ * Laid out like the Dark theme. Every colour comes from the variables below, so
+ * change the palette here rather than in individual rules.
+ *
+ * --comment is Dracula's own colour but is only about 3:1 against the page, too
+ * faint to read as text: use it for borders, and --muted for secondary text.
+ */
+:root {
+    --bg: #282a36;
+    --bg-dark: #21222c;
+    --selection: #44475a;
+    --comment: #6272a4;
+    --muted: #b0b7d3;
+    --fg: #f8f8f2;
+    --cyan: #8be9fd;
+    --green: #50fa7b;
+    --orange: #ffb86c;
+    --pink: #ff79c6;
+    --purple: #bd93f9;
+    --red: #ff5555;
+    --yellow: #f1fa8c;
+    --mono: Hack, "Hack Nerd Font", ui-monospace, Menlo, Consolas, monospace;
+    color-scheme: dark;
+}
+
+@font-face {
+    font-family: Hack;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/fonts/hack-regular.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: Hack;
+    font-weight: 700;
+    font-display: swap;
+    src: url("/fonts/hack-bold.woff2") format("woff2");
+}
+
+/* Paper sets Roboto on several of these directly, so inheriting is not enough.
+ * Icon fonts set their own family on the icon element and are unaffected. */
+body, h1, h2, h3, h4, h5, h6,
+input, button, select, textarea, .btn, .form-control,
+code, kbd, pre, samp, .popover, .tooltip {
+    font-family: var(--mono);
+}
+
+/* Hack is wider than Roboto; Paper's 13px keeps message rows a similar length. */
+body, .table, .form-control { font-size: 13px; }
+
+.reader-health .panel {
+    background-color: var(--bg);
+    border-color: var(--selection);
+    color: var(--fg);
+}
+
+.reader-health .panel-default > .panel-heading {
+    background-color: var(--bg-dark);
+    border-color: var(--selection);
+    color: var(--fg);
+}
+
+.reader-health .help-block {
+    color: var(--fg);
+}
+
+.reader-health select[multiple].form-control,
+.reader-health select[size].form-control {
+    background-color: var(--bg-dark);
+    color: var(--fg);
+}
+
+.reader-health select option:checked {
+    background-color: var(--purple);
+    color: var(--bg);
+}
+
+.reader-health .btn-default {
+    background-color: var(--selection);
+    border-color: var(--comment);
+    color: var(--fg);
+}
+
+.reader-health .btn-default:hover,
+.reader-health .btn-default:focus,
+.reader-health .btn-default:active {
+    background-color: var(--selection);
+    border-color: var(--pink);
+    color: var(--fg);
+}
+
+.reader-health .alert-warning {
+    background-color: #4a4038;
+    border-color: var(--orange);
+    color: var(--orange);
+}
+
+.reader-health .table > thead > tr > th,
+.reader-health .table > tbody > tr > td,
+.reader-health .table-responsive {
+    border-color: var(--selection);
+}
+
+#home-body {
+    background: var(--bg);
+    color: var(--fg);
+}
+
+#wrap {
+    background: var(--bg);
+    color: var(--fg);
+}
+
+#helpBlock, p {
+    color: var(--fg);
+}
+
+#popoverOut, .modal-header, .modal-footer {
+    background-color: var(--bg-dark);
+}
+
+#popoverIn, .modal-body {
+    background-color: var(--bg);
+}
+
+h1, h2, h3, h4, h5, h6, label, input, .thead-default {
+    color: var(--fg);
+}
+
+
+select {
+    color: var(--fg);
+    background: var(--bg-dark);
+}
+
+.modal-title {
+    color: var(--fg);
+}
+
+/* CSS */
+
+.loading {
+ pointer-events: all;
+ z-index: 99999;
+ border: none;
+ margin: 0px;
+ padding: 0px;
+ width: 100%;
+ height: 100%;
+ top: 0px;
+ left: 0px;
+ cursor: wait;
+ position: fixed;
+ background-color: rgba(0, 0, 0, 0.4);
+ display: table;
+}
+
+.loading i {
+    display:table-cell;
+    vertical-align:middle;
+    text-align:center;
+    font-size: 50px;
+    height: 50px;
+    width: 50px;
+    color: var(--purple);
+}
+
+.angular-highlight {
+    background-color: var(--selection);
+    border-radius: 3px;
+    color: var(--yellow);
+    margin: -1px;
+    padding: 5px 5px;
+}
+
+.angular-highlight:hover, .angular-highlight:focus, .angular-highlight:focus:hover {
+    cursor: pointer;
+    filter: brightness(85%);
+    color: var(--orange);
+    text-decoration: none;
+}
+
+.pagerMessage {
+    color: var(--fg);
+    font-weight: bold;
+    word-break: break-word;
+}
+
+[ng\:cloak], [ng-cloak], [data-ng-cloak], [x-ng-cloak], .ng-cloak, .x-ng-cloak {
+  display: none !important;
+}
+
+/* Bootstrap overrides */
+
+@media (max-width: 768px) {
+    .form-horizontal .control-label {
+        text-align: right;
+        margin-bottom: 0;
+        padding-top: 7px;
+        padding-right: 7px;
+    }
+}
+
+.form-control {
+    color: var(--fg);
+}
+
+.form-control[disabled], fieldset[disabled] .form-control {
+    color: var(--muted);
+    background-color: var(--selection);
+}
+
+.nav, .pagination, .carousel, .panel-title a { cursor: pointer; }
+
+body {
+  padding-top: 50px;
+}
+
+a {
+    color: var(--cyan);
+}
+
+a:hover, a:focus {
+    color: var(--fg);
+}
+
+.navbar {
+    background-color: var(--bg-dark);
+}
+
+.navbar-toggle {
+    padding: 1px 5px;
+    margin-top: 17px;
+}
+
+.nav-tabs>li.active>a, .nav-tabs>li.active>a:focus, .nav>li.active>a, .nav>li.active>a:focus {
+    color: var(--pink);
+    -webkit-box-shadow: inset 0 -2px 0 var(--purple);
+    -mox-box-shadow: inset 0 -2px 0 var(--purple);
+    box-shadow: inset 0 -2px 0 var(--purple);
+    background-color: var(--bg-dark);
+}
+
+.nav-tabs>li.active>a:hover, .nav-tabs>li.active>a:focus:hover, .nav>li.active>a:hover, .nav>li.active>a:focus:hover {
+    color: var(--pink);
+    -webkit-box-shadow: inset 0 -2px 0 var(--pink);
+    -mox-box-shadow: inset 0 -2px 0 var(--pink);
+    box-shadow: inset 0 -2px 0 var(--pink);
+    background-color: var(--bg-dark);
+}
+
+.nav-tabs>li>a:hover, .nav-tabs>li>a:focus:hover, .nav>li>a:hover, .nav>li>a:focus:hover {
+    color: var(--pink);
+    -webkit-box-shadow: inset 0 -2px 0 var(--pink);
+    -mox-box-shadow: inset 0 -2px 0 var(--pink);
+    box-shadow: inset 0 -2px 0 var(--pink);
+    background-color: var(--bg-dark);
+}
+
+.nav-tabs.nav-justified>li:first-child>a, .nav-tabs.nav-justified>li:first-child>span {
+    border-bottom-left-radius: 3px;
+    border-top-left-radius: 3px;
+    border-left: 1px solid var(--selection);
+    border-right: 1px solid var(--selection);
+}
+
+.nav-tabs.nav-justified>li:last-child>a, .nav-tabs.nav-justified>li:last-child>span {
+    border-bottom-right-radius: 3px;
+    border-top-right-radius: 3px;
+    border-left: 1px solid var(--selection);
+    border-right: 1px solid var(--selection);
+}
+
+.nav-tabs.nav-justified>li>a, .nav-tabs.nav-justified>li>a:hover, .nav-tabs.nav-justified>li>a:focus, .nav-tabs.nav-justified>.active>a, .nav-tabs.nav-justified>.active>a:hover, .nav-tabs.nav-justified>.active>a:focus {
+    border-top: 1px solid var(--selection);
+    border-right: 1px solid var(--selection);
+    border-left: 1px solid var(--selection); 
+}
+
+.navbar-nav>li>a:hover, .navbar-nav>li>a:focus:hover, .navbar-nav>li.active>a:hover, .navbar-nav>li.active>a:focus:hover, .navbar-nav>li.active>a, .navbar-nav>li.active>a:focus {
+    background-color: var(--bg-dark);
+}
+
+.navbar-nav>li>a {
+    background-color: var(--bg-dark);
+  /*  -webkit-box-shadow: inset 0 -2px 0 #ddd;
+    -mox-box-shadow: inset 0 -2px 0 #ddd;
+    box-shadow: inset 0 -2px 0 #ddd; */
+}
+
+.btn-info {
+    background-color: var(--purple)
+}
+
+.btn-group-vertical {
+    text-align: center;
+    position: fixed;
+    bottom:80px; 
+    right:50px;
+    width: 225px;
+}
+@media (max-width: 768px) {
+    .btn-group-vertical {
+        text-align: start!important;
+        position: relative!important;
+        bottom:0px!important; 
+        right:0px!important;
+        width: 100%!important;
+    }
+}
+
+#buttons-capcodes {
+    text-align: center;
+    position: fixed;
+    bottom:280px; 
+    right:50px;
+    width: 225px;
+}
+
+#buttons-functions {
+    text-align: center;
+    position: fixed;
+    bottom:200px; 
+    right:50px;
+    width: 225px;
+}
+
+.btn-wide {
+    width: 90%;
+    margin: 5% 5%;
+    -moz-box-sizing: border-box;
+    -webkit-box-sizing: border-box;
+    box-sizing: border-box;
+    display: table;
+}
+
+.btn-lg i {
+    color: var(--purple);
+}
+
+.btn-lg.disabled i {
+    color: var(--muted);
+}
+
+.btn-lg.disabled {
+    background-color: var(--selection);
+    color: var(--muted);
+}
+
+.btn-subtext {
+    font-size: 60%;
+    line-height: 14px;
+    caption-side: bottom;
+    text-align: center;
+    white-space: normal;
+}
+
+.btn-title {
+    vertical-align: middle;
+    height: 100%;
+    display: table-cell;
+}
+
+.btn-sm {
+    padding: 5px 7.5px;
+}
+
+@media screen and (max-device-width: 768px) {
+
+    .btn-group-vertical {
+        text-align: center;
+        position: fixed;
+        bottom:80px; 
+        right:50px;
+        width: 140px;
+    }
+    
+    #buttons-capcodes {
+        text-align: center;
+        position: fixed;
+        bottom:280px; 
+        right:50px;
+        width: 140px;
+    }
+
+    #buttons-functions {
+        text-align: center;
+        position: fixed;
+        bottom:200px; 
+        right:50px;
+        width: 140px;
+    }
+}
+
+/*
+textarea:focus, textarea.form-control:focus, input.form-control:focus, input[type=text]:focus, 
+input[type=password]:focus, input[type=email]:focus, input[type=number]:focus, 
+[type=text].form-control:focus, [type=password].form-control:focus, 
+[type=email].form-control:focus, [type=tel].form-control:focus,
+[contenteditable].form-control:focus {
+    -webkit-box-shadow: inset 0 -2px 0 red;
+    box-shadow: inset 0 -2px 0 red;
+} */
+
+/* Table controls */
+
+.table {
+    max-width: none;
+    word-wrap: break-word;
+}
+
+table .shrink {
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+table .expand {
+    width: 100%;
+    vertical-align: middle;
+    white-space: normal;
+}
+
+.valign> tbody> tr> td {
+     vertical-align: middle;
+}
+
+.table-striped>tbody>tr:nth-of-type(odd) {
+    background-color: var(--bg-dark)!important;
+    color: var(--fg);
+}
+
+.table-striped>tbody>tr:nth-of-type(even) {
+    background-color: var(--bg)!important;
+    color: var(--fg);
+}
+
+.clickable-td {
+    color: var(--fg) 
+}
+
+.table-striped>tbody>tr:hover, .table-striped>tbody>tr:focus, .table-striped>tbody>tr:focus:hover {
+    background: var(--selection);
+    cursor: pointer;
+    filter: brightness(85%);
+}
+
+td.clickable-td:hover, td.clickable-td:focus, td.clickable-td:focus:hover {
+    background: var(--selection);
+    cursor: pointer;
+    filter: brightness(85%);
+}
+
+@media screen and (max-width: 400px) {
+    table .noTiny {
+        display: none;
+    }
+    .col-xs-1, .col-sm-1, .col-md-1, .col-lg-1, .col-xs-2, .col-sm-2, .col-md-2, .col-lg-2, .col-xs-3, .col-sm-3, .col-md-3, .col-lg-3, .col-xs-4, .col-sm-4, .col-md-4, .col-lg-4, .col-xs-5, .col-sm-5, .col-md-5, .col-lg-5, .col-xs-6, .col-sm-6, .col-md-6, .col-lg-6, .col-xs-7, .col-sm-7, .col-md-7, .col-lg-7, .col-xs-8, .col-sm-8, .col-md-8, .col-lg-8, .col-xs-9, .col-sm-9, .col-md-9, .col-lg-9, .col-xs-10, .col-sm-10, .col-md-10, .col-lg-10, .col-xs-11, .col-sm-11, .col-md-11, .col-lg-11, .col-xs-12, .col-sm-12, .col-md-12, .col-lg-12 {
+    padding-left: 2px;
+    padding-right: 2px;
+    }
+    
+    .pagination {
+    margin: 15px 0;
+    margin-top: 15px;
+    margin-bottom: 15px;
+    }
+}
+@media screen and (max-width: 768px) {
+    table .noMobile {
+        display: none;
+    }
+}
+
+@media screen and (max-width: 768px) {
+    table .noSmall {
+        display: none;
+    }
+}
+
+@media screen and (min-width:768px) {
+    table .noLarge {
+        display: none;
+    }
+}
+
+/* Pagination */
+
+.pagination {
+    display: table;
+    width: 100%;
+}
+
+.pager li, .pagination>li {
+    display: inline;
+    display: table-cell;
+}
+.pagination>li>a,
+.pagination>li>span {
+/*    padding: 6px 10px; */
+    width: 100%;
+    text-align: center;
+    color: var(--purple);
+    background: var(--bg);
+    border: 0;
+    border-top: 1px solid var(--selection);
+    border-bottom: 1px solid var(--selection);
+}
+
+.pagination>li>a:hover,
+.pagination>li>span:hover {
+    color: var(--pink);
+}
+
+.pagination>li:last-child>a, .pagination>li:last-child>span {
+    border-right: 1px solid var(--selection);
+}
+
+.pagination>li:first-child>a, .pagination>li:first-child>span {
+    border-left: 1px solid var(--selection);
+}
+
+.pagination>.active>a, .pagination>.active>span, .pagination>.active>a:hover, .pagination>.active>span:hover, .pagination>.active>a:focus, .pagination>.active>span:focus {
+    background-color: var(--purple);
+    border-color: var(--purple);
+    color: var(--bg);
+    cursor: default;
+}
+
+.pagination>.disabled>span, .pagination>.disabled>span:hover, .pagination>.disabled>span:focus, .pagination>.disabled>a, .pagination>.disabled>a:hover, .pagination>.disabled>a:focus {
+    cursor: default;
+    background-color: transparent;
+    color: var(--muted);
+    
+}
+
+.dropdown-menu>.disabled>a, .dropdown-menu>.disabled>a:hover, .dropdown-menu>.disabled>a:focus {
+    cursor: default;
+}
+
+.col-centered{
+    float: none;
+    margin: 0 auto;
+}
+
+/* Menu triangles */
+
+.triangle-right {
+  margin: auto;
+  position: absolute;
+  right: 2%;
+}
+
+.triangle-down {
+
+  position:fixed;
+  margin-top:0px;
+  width: 0; 
+    height: 0; 
+    border-left: 30px solid transparent;
+    border-right: 30px solid transparent;
+    border-top: 30px solid var(--purple);
+}
+
+.triangle-down:hover {
+    border-top: 30px solid var(--pink);
+}
+
+.triangle-down p{
+  text-align:center;
+  color:var(--bg);
+  margin-top:-33px;
+  margin-left:-13px;
+  transition:color .2s;
+}
+
+.alert-fixed {
+    position:fixed; 
+    top: 30px; 
+    left: 10%;
+    width: 80%;
+    z-index:9999; 
+    border-radius:5px;
+}
+
+.disabledLink {
+    color: var(--muted);
+    pointer-events:none;
+    background-color: transparent
+}
+
+html,
+body {
+  height: 100%;
+  /* The html and body elements cannot have any padding or margin. */
+}
+
+/* Wrapper for page content to push down footer */
+#wrap {
+  min-height: 100%;
+  height: auto;
+  /* Negative indent footer by its height */
+  margin: 0 auto -60px;
+  /* Pad bottom by footer height */
+  padding: 0 0 60px;
+}
+
+/* Set the fixed height of the footer here */
+#footer {
+  height: 70px;
+  background-color: var(--bg-dark);
+}
+
+.footer-nav {
+    -webkit-box-shadow: 0px -1px 2px 0px rgba(0,0,0,0.3);
+    -moz-box-shadow: 0px -1px 2px 0px rgba(0,0,0,0.3);
+    box-shadow: 0px -1px 2px 0px rgba(0,0,0,0.3);
+}
+
+@media (min-width: 768px) {
+    .navbar-text {
+        float: left;
+        margin-left: 15px;
+        padding-right: 30px;
+    }
+}
+
+/* Form inputs.
+ *
+ * Bootswatch "paper" draws an input as a 1px #666666 underline supplied as a
+ * background-image PNG, with a transparent background and no border. Against
+ * a dark page that underline is all but invisible, and paper's focused
+ * variant swaps it for #212121 - darker than the page itself. The result was
+ * text floating with no discernible field, on every form in the dark themes.
+ *
+ * Give inputs a real box instead. The selector list mirrors paper's own
+ * (input.form-control, input[type=...], [type=...].form-control) because its
+ * focus and reset rules are more specific than a bare .form-control, so a
+ * simpler selector here loses to them regardless of load order. Paper also
+ * zeroes the horizontal padding, which assumes there is no border to sit
+ * inside, so that is restored too.
+ */
+.form-control,
+input.form-control,
+textarea.form-control,
+select.form-control,
+input[type=text],
+input[type=password],
+input[type=email],
+input[type=number],
+input[type=search],
+[type=text].form-control,
+[type=password].form-control,
+[type=email].form-control,
+[type=tel].form-control,
+textarea,
+select {
+    background-image: none;
+    background-color: var(--bg-dark);
+    border: 1px solid var(--comment);
+    border-radius: 3px;
+    padding-left: 10px;
+    padding-right: 10px;
+    color: var(--fg);
+}
+
+.form-control:focus,
+input.form-control:focus,
+textarea.form-control:focus,
+select.form-control:focus,
+input[type=text]:focus,
+input[type=password]:focus,
+input[type=email]:focus,
+input[type=number]:focus,
+input[type=search]:focus,
+[type=text].form-control:focus,
+[type=password].form-control:focus,
+[type=email].form-control:focus,
+[type=tel].form-control:focus,
+textarea:focus,
+select:focus {
+    background-image: none;
+    background-color: var(--bg-dark);
+    border-color: var(--pink);
+    -webkit-box-shadow: none;
+    box-shadow: none;
+    outline: 0;
+}
+
+.form-control::-webkit-input-placeholder { color: var(--muted); }
+.form-control::-moz-placeholder { color: var(--muted); }
+.form-control:-ms-input-placeholder { color: var(--muted); }
+.form-control::placeholder { color: var(--muted); }
+
+.form-control[disabled], fieldset[disabled] .form-control,
+input.form-control[disabled], input[type=text][disabled] {
+    background-color: var(--selection);
+    border-color: var(--selection);
+    border-bottom: 1px solid var(--selection);
+    color: var(--muted);
+}
+
+/* btn-link inherits a dark link colour that disappears against the dark page. */
+.btn-link {
+    color: var(--pink);
+}
+
+.btn-link:hover, .btn-link:focus {
+    color: var(--pink);
+}
+
+/* Homepage search field.
+ *
+ * The bordered box above is what forms need on a dark background, but applying
+ * it to every input also swallowed the homepage search bar, which reads better
+ * as paper's original underline - it sits over the message list rather than in
+ * a form, and a full box competes with the table below it. Keep the underline
+ * here only.
+ *
+ * Specificity has to clear the block above, whose selectors include
+ * input[type=text] (0,0,1) and .form-control (0,1,0); the compound selectors
+ * below beat both, and order alone would not be enough for the bare class.
+ */
+.search-input.form-control,
+input.search-input,
+input[type=text].search-input {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    border-bottom: 1px solid var(--comment);
+    border-radius: 0;
+    padding-left: 0;
+    padding-right: 0;
+    -webkit-box-shadow: none;
+    box-shadow: none;
+}
+
+.search-input.form-control:focus,
+input.search-input:focus,
+input[type=text].search-input:focus {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    border-bottom: 1px solid var(--pink);
+    -webkit-box-shadow: none;
+    box-shadow: none;
+    outline: 0;
+}
+
+/* Paper components the Dark theme leaves light or low-contrast */
+
+.text-muted, .help-block, .navbar-text { color: var(--muted); }
+.text-danger { color: var(--red); }
+.text-warning { color: var(--orange); }
+.text-success { color: var(--green); }
+.text-info { color: var(--cyan); }
+
+.navbar .navbar-brand, .navbar .navbar-nav>li>a, .navbar .navbar-toggle { color: var(--fg); }
+.navbar .navbar-brand:hover, .navbar .navbar-nav>li>a:hover,
+.navbar .navbar-nav>li.active>a { color: var(--pink); }
+
+.dropdown-menu {
+    background-color: var(--bg-dark);
+    border: 1px solid var(--selection);
+}
+.dropdown-menu>li>a { color: var(--fg); }
+.dropdown-menu>li>a:hover, .dropdown-menu>li>a:focus {
+    background-color: var(--selection);
+    color: var(--fg);
+}
+.dropdown-menu>.disabled>a, .dropdown-menu>.disabled>a:hover { color: var(--comment); }
+.dropdown-menu .divider { background-color: var(--selection); }
+
+.btn-default, .btn-secondary {
+    background-color: var(--selection);
+    color: var(--fg);
+}
+.btn-default:hover, .btn-default:focus, .btn-default:active, .btn-default.active,
+.btn-secondary:hover, .btn-secondary:focus,
+.open>.dropdown-toggle.btn-default, .open>.dropdown-toggle.btn-default:hover {
+    background-color: var(--comment);
+    color: var(--fg);
+}
+/* Dracula's accents are light, so filled buttons take dark text. */
+.btn-primary, .btn-info, .btn-success, .btn-warning, .btn-danger { color: var(--bg-dark); }
+.btn-primary, .btn-info { background-color: var(--purple); }
+.btn-success { background-color: var(--green); }
+.btn-warning { background-color: var(--orange); }
+.btn-danger { background-color: var(--red); }
+.btn-primary:hover, .btn-primary:focus, .btn-info:hover, .btn-info:focus { background-color: var(--pink); color: var(--bg-dark); }
+.btn-success:hover, .btn-success:focus { background-color: #8afca6; color: var(--bg-dark); }
+.btn-warning:hover, .btn-warning:focus { background-color: #ffd0a0; color: var(--bg-dark); }
+.btn-danger:hover, .btn-danger:focus { background-color: #ff8080; color: var(--bg-dark); }
+
+.table>thead>tr>th, .table>tbody>tr>td, .table>tbody>tr>th { border-color: var(--selection); }
+
+.panel, .well, .list-group-item {
+    background-color: var(--bg);
+    border: 1px solid var(--selection);
+    color: var(--fg);
+}
+
+.popover { background-color: var(--bg-dark); border: 1px solid var(--comment); color: var(--fg); }
+.popover-title { background-color: var(--selection); border-color: var(--comment); color: var(--fg); }
+.popover.top>.arrow:after { border-top-color: var(--bg-dark); }
+.popover.bottom>.arrow:after { border-bottom-color: var(--bg-dark); }
+.popover.left>.arrow:after { border-left-color: var(--bg-dark); }
+.popover.right>.arrow:after { border-right-color: var(--bg-dark); }
+
+.modal-content { background-color: var(--bg); }
+.close { color: var(--fg); opacity: .7; text-shadow: none; }
+.close:hover, .close:focus { color: var(--pink); opacity: 1; }
+
+.input-group-addon { background-color: transparent; color: var(--muted); }
+
+pre, code {
+    background-color: var(--bg-dark);
+    border-color: var(--selection);
+    color: var(--green);
+}
+
+hr, legend { border-color: var(--selection); color: var(--fg); }
+
+/* The system and capcode cells hardcode font-family: monospace. */
+.clickable-td .small { font-family: var(--mono) !important; }
+
+/* Shared templates colour some table text inline with Maroon. */
+[style*="Maroon"] { color: var(--pink) !important; }
+
+/* Same for monospace set inline on admin tables. */
+[style*="monospace"], [style*="monospace"] strong { font-family: var(--mono) !important; }
+
+.alert { color: var(--bg-dark); }
+.alert-warning { background-color: var(--orange); }
+.alert-danger { background-color: var(--red); }
+.alert-success { background-color: var(--green); }
+/* The announcement banner sets its own dark blue inline, hence light text. */
+.alert-info { background-color: #1976d2; color: #ffffff; }
+.alert .close { color: inherit; }
+
+.pagination>.disabled>span, .pagination>.disabled>span:hover, .pagination>.disabled>a,
+.pagination>li>a:hover, .pagination>li>span:hover, .pagination>li>a:focus {
+    background-color: var(--bg);
+    border-color: var(--selection);
+}
+.pagination>.active>a, .pagination>.active>a:hover, .pagination>.active>a:focus {
+    background-color: var(--purple);
+    border-color: var(--purple);
+    color: var(--bg);
+}
+
+/* Paper underlines inputs with a light inset shadow; they have a border here.
+ * Validation states relied on that shadow, so they colour the border instead. */
+input.form-control, textarea.form-control, select.form-control,
+[type=text].form-control, [type=password].form-control,
+[type=email].form-control, [type=tel].form-control,
+input[type=text], input[type=password], input[type=email], input[type=number], textarea {
+    -webkit-box-shadow: none;
+    box-shadow: none;
+}
+.has-success .control-label { color: var(--green); }
+.has-warning .control-label { color: var(--orange); }
+.has-error .control-label, .has-error .help-block { color: var(--red); }
+.has-success input.form-control.form-control { border: 1px solid var(--green); }
+.has-warning input.form-control.form-control { border: 1px solid var(--orange); }
+.has-error input.form-control.form-control { border: 1px solid var(--red); }
+
+/* Alias names take the alias colour, which may be too dark to read here, so
+ * lighten it while keeping the hue. The cell and icon show the exact colour. */
+.alias-name { color: var(--fg); color: color-mix(in srgb, var(--alias) 50%, white); }
+
+/* Text over user-chosen colours. */
+.clickable-td .small, .alias-color, .label { text-shadow: 0 0 2px #000, 0 1px 2px #000; }

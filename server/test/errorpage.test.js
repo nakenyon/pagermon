@@ -13,7 +13,7 @@ const server = require('../app');
 chai.use(chaiHttp);
 passportStub.install(server);
 
-const THEMES = ['default', 'Dark', 'Compact Default', 'Compact Dark'];
+const { themes: THEMES } = require('../lib/appearance');
 
 // A request rejected by body-parser never reaches the routers that set the
 // template locals, so this is the case that used to fall through to Express's

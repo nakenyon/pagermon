@@ -1,0 +1,48 @@
+<%
+  // Included by every theme's header. The theme is part of the URL so switching
+  // cannot show a cached stylesheet from the previous one.
+  var _look = (typeof appearance !== 'undefined') ? appearance : { theme: '', font: null, size: null };
+  var _q = 'v=' + encodeURIComponent(version) + '&t=' + encodeURIComponent(_look.theme);
+%>
+    <link rel="stylesheet" href="/stylesheets/style.css?<%= _q %>">
+    <link rel="stylesheet" href="/stylesheets/textAngular.css?<%= _q %>">
+<% if (_look.font) { %>
+    <style>
+      @font-face { font-family: "PagerMon User Font"; font-weight: 400; font-display: swap; src: url("/fonts/<%= _look.font.id %>-regular.woff2") format("woff2"); }
+      @font-face { font-family: "PagerMon User Font"; font-weight: 700; font-display: swap; src: url("/fonts/<%= _look.font.id %>-bold.woff2") format("woff2"); }
+      /* Listed rather than "*" so that icon fonts keep their own family. */
+      html, body, h1, h2, h3, h4, h5, h6, input, button, select, textarea, .btn, .form-control, .popover, .tooltip {
+        font-family: "PagerMon User Font", sans-serif !important;
+      }
+      /* Source, system and capcode cells ask for monospace inline. Equal-width
+         digits keep capcodes lined up in fonts that are not monospaced. */
+      :root { --mono: "PagerMon User Font", sans-serif !important; }
+      [style*="monospace"], [style*="monospace"] strong {
+        font-family: "PagerMon User Font", sans-serif !important;
+        font-variant-numeric: tabular-nums;
+      }
+<% if (_look.font.mono) { %>
+      code, pre { font-family: "PagerMon User Font", monospace !important; }
+<% } %>
+    </style>
+<% } %>
+<%
+  if (_look.size) {
+    // Paper sizes everything in px, so scale each size it sets that is not
+    // relative to its parent. The navbar is left alone: it has a fixed height,
+    // and this way the size control does not move while it is being used.
+    // 1pt is 4/3px, and 13px is the size being replaced.
+    var _px = function (n) { return Math.round(n * (_look.size * 4 / 3) / 13 * 100) / 100 + 'px'; };
+%>
+    <style>
+      body, .btn, .popover, .dropdown-menu, .pagination > li > a, .pagination > li > span { font-size: <%= _px(13) %>; }
+      .btn-sm, .btn-xs, .tooltip { font-size: <%= _px(12) %>; }
+      input.form-control, textarea.form-control, select.form-control, .form-control-select { font-size: <%= _px(16) %> !important; height: auto; min-height: <%= _px(37) %>; }
+      #content h1 { font-size: <%= _px(56) %>; } #content h2 { font-size: <%= _px(45) %>; } #content h3 { font-size: <%= _px(34) %>; }
+      #content h4 { font-size: <%= _px(24) %>; } #content h5 { font-size: <%= _px(20) %>; }
+      .table { font-size: inherit; }
+      .navbar, .navbar .dropdown-menu { font-size: 13px; }
+      .navbar .btn-xs { font-size: 12px; }
+      .navbar .form-control { font-size: 13px !important; min-height: 37px; }
+    </style>
+<% } %>

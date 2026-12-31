@@ -4,7 +4,7 @@
           <div class="dropdown-menu" style="padding: 15px; min-width: 370px;">
             <div class="form-group">
               <label for="appearance-theme">Theme</label>
-              <select id="appearance-theme" class="form-control" data-cookie="pagermon_theme">
+              <select id="appearance-theme" class="form-control" data-cookie="pagermon_theme" name="theme">
                 <option value="">Site default (<%= appearance.defaultTheme %>)</option>
                 <% appearance.themes.forEach(function (name) { %>
                 <option value="<%= name %>"<%= appearance.chosenTheme === name ? ' selected' : '' %>><%= name === 'default' ? 'Default' : name %></option>
@@ -13,8 +13,8 @@
             </div>
             <div class="form-group">
               <label for="appearance-font">Font</label>
-              <select id="appearance-font" class="form-control" data-cookie="pagermon_font">
-                <option value="">Theme default</option>
+              <select id="appearance-font" class="form-control" data-cookie="pagermon_font" name="font">
+                <option value="">Theme default (<%= appearance.themeFont %>)</option>
                 <% [false, true].forEach(function (mono) { %>
                 <optgroup label="<%= mono ? 'Monospaced' : 'Proportional' %>">
                   <% appearance.fonts.filter(function (f) { return !!f.mono === mono; }).forEach(function (f) { %>
@@ -26,13 +26,14 @@
             </div>
             <div class="form-group" style="margin-bottom: 0;">
               <label for="appearance-size">Font size</label>
-              <select id="appearance-size" class="form-control" data-cookie="pagermon_fontsize">
+              <select id="appearance-size" class="form-control" data-cookie="pagermon_fontsize" name="size">
                 <option value="">Default</option>
                 <% appearance.sizes.forEach(function (pt) { %>
                 <option value="<%= pt %>"<%= appearance.size === pt ? ' selected' : '' %>><%= pt %> pt</option>
                 <% }); %>
               </select>
             </div>
+            <p id="appearance-note" class="help-block" style="margin: 10px 0 0;"><%= appearance.onAccount ? 'Saved to your account.' : 'Saved in this browser only.' %></p>
           </div>
         </li>
         <style>
@@ -43,10 +44,23 @@
         <script>
           $('#appearance-menu .dropdown-menu').on('click', function (e) { e.stopPropagation(); });
           $('#appearance-menu select').on('change', function () {
+<% if (appearance.onAccount) { %>
+            // Saved on the account by routes/auth.js.
+            var choice = {};
+            $('#appearance-menu select').each(function () { choice[this.name] = this.value; });
+            var token = /(?:^|; )XSRF-TOKEN=([^;]*)/.exec(document.cookie);
+            $.ajax({
+              url: '/auth/appearance', method: 'POST', contentType: 'application/json', data: JSON.stringify(choice),
+              headers: { 'X-XSRF-TOKEN': token ? decodeURIComponent(token[1]) : '' }
+            }).done(function () { location.reload(); }).fail(function () {
+              $('#appearance-note').addClass('text-danger').text('Could not save. Reload the page and try again.');
+            });
+<% } else { %>
             // Read by lib/appearance.js. An empty choice expires the cookie.
             document.cookie = $(this).data('cookie') + '=' + encodeURIComponent(this.value) +
               '; path=/; samesite=lax; max-age=' + (this.value ? 31536000 : 0);
             location.reload();
+<% } %>
           });
         </script>
 <% } %>

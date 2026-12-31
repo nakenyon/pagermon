@@ -51,6 +51,8 @@
       /* Font Awesome 5's .fa-lg overrides .fa-stack's vertical-align, dropping the
          icon to the baseline and pushing the agency beside it out of line with the
          rest of the row. The kit's CSS loads after this, hence !important. */
+      /* White or black, whichever shows on the alias colour. See colours.js. */
+      .fa-stack .fa-inverse { color: var(--on, #fff) !important; }
       .fa-stack { vertical-align: middle !important; }
       /* The icon is taller than a line of text, which put the agency up to a pixel
          off the alias when a message wrapped. Take the icon out of the line's

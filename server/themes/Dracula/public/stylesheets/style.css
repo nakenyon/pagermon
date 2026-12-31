@@ -865,9 +865,5 @@ input[type=text], input[type=password], input[type=email], input[type=number], t
 .has-warning input.form-control.form-control { border: 1px solid var(--orange); }
 .has-error input.form-control.form-control { border: 1px solid var(--red); }
 
-/* Alias names take the alias colour, which may be too dark to read here, so
- * lighten it while keeping the hue. The cell and icon show the exact colour. */
-.alias-name { color: var(--fg); color: color-mix(in srgb, var(--alias) 50%, white); }
-
-/* Text over user-chosen colours. */
-.clickable-td .small, .alias-color, .label { text-shadow: 0 0 2px #000, 0 1px 2px #000; }
+/* Labels in an alias or system colour set it inline, with a text colour to suit. */
+.label:not([style]) { text-shadow: 0 0 2px #000, 0 1px 2px #000; }

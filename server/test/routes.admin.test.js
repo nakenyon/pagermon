@@ -172,8 +172,8 @@ describe('POST /admin/settingsData', () => {
             {
                 "name": "multisystem-reader",
                 "key": "a-key-carrying-multisystem-fields",
-                "system": "Dauphin",
-                "systems": ["Dauphin", "Cumberland"],
+                "system": "South",
+                "systems": ["South", "East"],
                 "allowSourceOverride": true
             }
         ];
@@ -187,8 +187,8 @@ describe('POST /admin/settingsData', () => {
                             const key = nconf.get('auth:keys')
                                 .find(k => k.key === 'a-key-carrying-multisystem-fields');
                             should.exist(key);
-                            key.should.have.property('system').eql('Dauphin');
-                            key.should.have.property('systems').eql(['Dauphin', 'Cumberland']);
+                            key.should.have.property('system').eql('South');
+                            key.should.have.property('systems').eql(['South', 'East']);
                             key.should.have.property('allowSourceOverride').eql(true);
                             // Restore, so later tests see the keys they expect.
                             nconf.set('auth:keys', savedKeys);

@@ -48,7 +48,7 @@ var nconf = require('nconf');
     nconf.file({file: confFile});
     nconf.load();
 
-// Default theme; visitors can pick their own, see lib/appearance.js
+// Default theme; people can pick their own, see lib/appearance.js
 var theme = nconf.get('global:theme')
 // set the theme if none found, for backwards compatibility
 if (!theme) {
@@ -202,6 +202,7 @@ app.use(passport.session()); // persistent login sessions
 // Must run after passport.session() so req.user is populated: this drops any
 // session issued before the account's last password change.
 app.use(require('./middleware/sessionversion').check);
+app.use(appearance.accountMiddleware);
 app.use(flash());
 app.use(appearance.staticFiles);
 // Fallback for assets that are identical across every theme (auth.main.js and the
@@ -211,6 +212,8 @@ app.use(express.static(path.join(__dirname,'themes','_shared', 'public')));
 app.use('/node_modules', express.static(path.join(__dirname, 'node_modules')));
 app.use(function(req, res, next) {
   res.locals.version = version;
+  res.locals.whatsNew = require('./lib/whatsnew').forRequest(req);
+  res.locals.clientBanner = require('./lib/clientstatus').canSeeBanner(req, nconf);
   res.locals.loglevel = nconf.get('global:loglevel') || 'info';
   // Announcement banner - set here rather than in routes/index.js so the
   // login page (/auth) and admin pages pick it up too
@@ -226,6 +229,8 @@ app.use(function(req, res, next) {
   res.locals.passwordReset = require('./lib/passwordreset').isEnabled(nconf);
   next();
 });
+// After the static files, so the page it sends people to still has its styles.
+app.use(require('./middleware/mustchangepassword').check);
 
 
 app.use('/', index);

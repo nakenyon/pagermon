@@ -9,7 +9,7 @@ future multi-system support. **Disabled by default.**
 1. Upgrade PagerMon after backing up its database and configuration. The upgrade
    adds three small health tables; it does not modify existing paging messages.
    Deployment requires a server restart. No reader changes are required.
-2. Give each reader a separate API key under **Admin → Settings → API Keys**.
+2. Give each reader a separate API key under **Admin → Settings → API keys**.
    Two readers sharing a key share a timer: one can mask failure of the other.
 3. Under **Reader Health**, add named notification destinations:
    - **Email:** select PagerMon users with email addresses. Configure and enable
@@ -34,6 +34,24 @@ future multi-system support. **Disabled by default.**
 
 The shared settings panel is available in all four bundled themes. Selection of
 multiple recipients/destinations uses the browser's Ctrl/Cmd-click convention.
+
+## Clients going offline
+
+Separately from the page timers above, each client checks in every 5 minutes using its
+API key and identifier, and counts as offline after two missed check-ins (11 minutes).
+This catches a stopped container, a dead host or a lost network, and is not fooled by a
+quiet paging network. It does not detect poor reception; the page timers do.
+
+- It needs a client from the same release or later. Update the server first. Older
+  clients are never reported.
+- While a client is offline a banner says so above the message list, and clears itself.
+  **Show offline banner to** sets who sees it: logged-in users by default.
+- **Send offline alerts to** picks from the notification destinations. With none
+  selected there is only the banner.
+- Clients are listed under **Clients** in Admin → Settings, where they can be named,
+  muted or removed. Deleting a client's API key also removes it.
+- Give clients that share an API key different identifiers, or one hides the other.
+- After a PagerMon restart or an import, clients get the full time to check in again.
 
 ## What counts as activity
 
@@ -76,6 +94,13 @@ not the complete message storage/notification pipeline.
 - Recovery cancels unsent stale outage retries. Recovery summaries include outage
   delivery statuses, so recipients can tell if the original alert failed. An
   in-flight outage completes before recovery to that same destination.
+
+## History retention
+
+Closed incidents are deleted, together with their notification deliveries, after
+14 days without activity. The job runs at startup and then hourly. An incident
+that is still open, or that still has unsent notifications, is kept however old
+it is. This applies whether or not message rotation is enabled.
 
 ## Delivery failures and monitoring errors
 

@@ -8,6 +8,7 @@ nconf.load();
 
 const passport = require('../auth/local');
 const systems = require('../lib/systems');
+const clientstatus = require('../lib/clientstatus');
 
 router.use(function (req, res, next) {
     res.locals.login = req.isAuthenticated();
@@ -40,6 +41,13 @@ router.use(function (req, res, next) {
         .then(rows => { res.locals.systems = rows; })
         .catch(() => { res.locals.systems = []; })
         .then(() => next());
+});
+
+// Polled by the banner in themes/_shared/partials/clientbanner.ejs.
+router.get('/clientStatus', function (req, res, next) {
+    if (!clientstatus.canSeeBanner(req, nconf)) return res.status(403).json({ error: 'Not allowed' });
+    res.set('Cache-Control', 'no-store');
+    return clientstatus.instance().offline().then(rows => res.json(rows)).catch(next);
 });
 
 /* GET home page. */

@@ -3,8 +3,8 @@ process.env.NODE_ENV = 'test';
 // The acceptance tests for multi-system support.
 //
 // The premise of the whole feature is that a CAPCODE address is only unique
-// within a paging system: address 0001000 is "West York" on one network and
-// "Life Team EMS" on another. Before this, capcodes.address was matched
+// within a paging system: address 0001000 is "Station 1" on one network and
+// "Medic 1" on another. Before this, capcodes.address was matched
 // globally, so one of those two silently won for every message. Everything here
 // is a regression test against that returning.
 
@@ -97,7 +97,7 @@ function installFixture() {
         .then(() => db('capcodes').insert([
                 {
                         address: '0001000',
-                        alias: 'West York',
+                        alias: 'Station 1',
                         agency: '1-FIRE',
                         icon: 'fire',
                         color: 'red',
@@ -106,7 +106,7 @@ function installFixture() {
                 },
                 {
                         address: '0001000',
-                        alias: 'Life Team EMS',
+                        alias: 'Medic 1',
                         agency: '1-EMS',
                         icon: 'ambulance',
                         color: 'green',
@@ -117,7 +117,7 @@ function installFixture() {
                 {
                         address: '013044_',
                         alias: 'Wildcard Station',
-                        agency: 'CUMB',
+                        agency: 'EAST',
                         icon: 'fire',
                         color: 'blue',
                         ignore: 0,
@@ -165,11 +165,11 @@ describe('Multi-system ingest', () => {
 
                 // This is the whole point of the project.
                 a.system_id.should.eql(1);
-                a.alias.should.eql('West York');
+                a.alias.should.eql('Station 1');
                 a.agency.should.eql('1-FIRE');
 
                 b.system_id.should.eql(2);
-                b.alias.should.eql('Life Team EMS');
+                b.alias.should.eql('Medic 1');
                 b.agency.should.eql('1-EMS');
         });
 
@@ -231,7 +231,7 @@ describe('Multi-system ingest', () => {
                 res.status.should.eql(200);
                 const row = await storedMessage(Number(res.text));
                 row.system_id.should.eql(1);
-                row.alias.should.eql('West York');
+                row.alias.should.eql('Station 1');
         });
 
         it('honours source override only for names the key permits', async () => {
@@ -264,7 +264,7 @@ describe('Multi-system alias refresh', () => {
                 const bCapcode = await db('capcodes').where({ address: '0001000', system_id: 2 }).first();
 
                 // Edit system A's alias, then refresh everything.
-                await db('capcodes').where({ address: '0001000', system_id: 1 }).update({ alias: 'West York Renamed' });
+                await db('capcodes').where({ address: '0001000', system_id: 1 }).update({ alias: 'Station 1 Renamed' });
                 await refreshAliasIds();
 
                 const rows = await db('messages')
@@ -274,10 +274,10 @@ describe('Multi-system alias refresh', () => {
 
                 const a = rows.find(r => r.system_id === 1);
                 const b = rows.find(r => r.system_id === 2);
-                a.alias.should.eql('West York Renamed');
+                a.alias.should.eql('Station 1 Renamed');
                 // The damaging failure mode: B's messages silently re-pointed
                 // at A's capcode.
-                b.alias.should.eql('Life Team EMS');
+                b.alias.should.eql('Medic 1');
                 b.alias_id.should.eql(bCapcode.id);
         });
 
@@ -632,7 +632,7 @@ describe('Alias import and export', () => {
                         .send(collide.split('\n').map(r => r + '\n'));
                 const one = await db('capcodes').where({ address: '0001000', system_id: 1 }).first();
                 const two = await db('capcodes').where({ address: '0001000', system_id: 2 }).first();
-                one.alias.should.eql('West York');
+                one.alias.should.eql('Station 1');
                 two.alias.should.eql('Reimported');
         });
 

@@ -714,3 +714,6 @@ input[type=text].search-input:focus {
 #appearance-menu .dropdown-menu {
     background-color: #292929;
 }
+
+/* Shared admin templates ask for Maroon, which is unreadable here. */
+td[style*="Maroon"] { color: #e78c88 !important; }

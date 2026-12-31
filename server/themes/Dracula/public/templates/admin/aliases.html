@@ -23,7 +23,7 @@
     <p></p>
     <div class="" ng-repeat="group in filteredAliasGroups">
       <h4 style="padding-left: 15px; margin-top: 20px;">
-        <span class="label" style="background-color: {{group.color}};">{{group.name}}</span>
+        <span class="label" style="background-color: {{group.color}}; color: {{group.color | textOver}};">{{group.name}}</span>
         <small>{{group.aliases.length}} aliases</small>
       </h4>
       <table class="table table-condensed table-hover table-striped valign">
@@ -51,9 +51,9 @@
             <span style="font-family: monospace;"><strong>{{alias.address}}</strong></span>
           </td>
           <td class="shrink" style="background-color: {{alias.color || 'grey'}};">
-            <span style="color: white;"><strong>{{alias.color}}</strong></span>
+            <span style="color: {{ alias.color ? (alias.color | textOver) : 'white' }};"><strong>{{alias.color}}</strong></span>
           <td class="shrink">
-              <span ng-if="alias.icon" class="fa-stack fa-lg fa-fw" style="color: {{alias.color || 'white'}};">
+              <span ng-if="alias.icon" class="fa-stack fa-lg fa-fw" style="color: {{alias.color || 'white'}}; --on: {{alias.color || 'white' | textOver:'icon'}};">
                 <i class="fa fa-circle fa-stack-2x"></i>
                 <i class="fa fa-{{alias.icon}} fa-stack-1x fa-inverse"></i>
               </span>

@@ -42,6 +42,14 @@ describe('Per-visitor appearance', function () {
         });
     });
 
+    it("names the current theme's own font in the font menu", async function () {
+        const expected = { default: 'Roboto', Dark: 'Roboto', 'Compact Default': 'Roboto', 'Compact Dark': 'IBM Plex Sans', Dracula: 'Hack' };
+        for (const theme of appearance.themes) {
+            const { text } = await get('/auth/login', `pagermon_theme=${encodeURIComponent(theme)}; pagermon_font=inter`);
+            assert(text.includes(`<option value="">Theme default (${expected[theme]})</option>`), theme);
+        }
+    });
+
     it('ignores unknown themes and path traversal', async function () {
         nconf.set('global:theme', 'default');
         for (const bad of ['nope', '_shared', '../../config', '%2e%2e%2f%2e%2e', '%E0%A4%A', '__proto__']) {

@@ -52,9 +52,9 @@
             <tbody>
               <tr ng-repeat="template in settings.aliases.templates | filter: search track by $index">
                 <td class="shrink clickable-td" onclick="setAliasTemplate(this);" data-dismiss="modal" style="background-color: {{template.color || 'transparent'}};">
-                  <span style="color: {{ template.color ? 'white' : '#f8f8f2' }};"><strong>{{template.color}}</strong></span>
+                  <span style="color: {{ template.color ? (template.color | textOver) : '#f8f8f2' }};"><strong>{{template.color}}</strong></span>
                 <td class="shrink clickable-td" onclick="setAliasTemplate(this);" data-dismiss="modal">
-                  <span ng-if="template.icon" class="fa-stack fa-lg fa-fw" style="color: {{template.color || 'transparent'}};">
+                  <span ng-if="template.icon" class="fa-stack fa-lg fa-fw" style="color: {{template.color || 'transparent'}}; --on: {{template.color || 'transparent' | textOver:'icon'}};">
                     <i class="fa fa-circle fa-stack-2x"></i>
                     <i class="fa fa-{{template.icon}} fa-stack-1x fa-inverse"></i>
                   </span>
@@ -134,7 +134,7 @@
               <div class="col-xs-8 col-sm-9">
                 <div class="input-group">
                   <span class="input-group-addon" id="alias.icon.addon">
-                    <span class="fa-stack fa-lg fa-fw" style="color: {{alias.color || '#f8f8f2'}};">
+                    <span class="fa-stack fa-lg fa-fw" style="color: {{alias.color || '#f8f8f2'}}; --on: {{alias.color || '#f8f8f2' | textOver:'icon'}};">
                       <i class="fa fa-circle fa-stack-2x"></i>
                       <i class="fa fa-{{alias.icon || 'question'}} fa-stack-1x fa-inverse"></i>
                     </span>

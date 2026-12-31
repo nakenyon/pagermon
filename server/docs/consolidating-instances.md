@@ -82,16 +82,16 @@ copy made during active SQLite writes may not be a consistent snapshot:
 ```sh
 # Run against the old container; writes a new file, never modifies messages.db.
 docker exec <old-container> sqlite3 /data/messages.db ".backup '/data/messages.db.consolidation-copy'"
-docker cp <old-container>:/data/messages.db.consolidation-copy ./imports/york/messages.db
+docker cp <old-container>:/data/messages.db.consolidation-copy ./imports/north/messages.db
 ```
 
 Store the copied files in the new target's bind-mounted data directory, for
 example:
 
 ```text
-/data/imports/york/messages.db
-/data/imports/dauphin/messages.db
-/data/imports/cumberland/messages.db
+/data/imports/north/messages.db
+/data/imports/south/messages.db
+/data/imports/east/messages.db
 ```
 
 These source paths are local to the target container.
@@ -242,11 +242,11 @@ container for recovery or scripted use:
 ```sh
 cd /app
 node import-instance.js plan \
-  --source /data/imports/york/messages.db \
-  --system York \
-  --out /data/imports/york.plan.json
-node import-instance.js apply --plan /data/imports/york.plan.json --dry-run
-node import-instance.js apply --plan /data/imports/york.plan.json
+  --source /data/imports/north/messages.db \
+  --system North \
+  --out /data/imports/north.plan.json
+node import-instance.js apply --plan /data/imports/north.plan.json --dry-run
+node import-instance.js apply --plan /data/imports/north.plan.json
 ```
 
 The UI and CLI both use `server/lib/importer`, so plan/apply behavior is the

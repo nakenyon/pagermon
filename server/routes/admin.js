@@ -10,6 +10,7 @@ const authHelper = require('../middleware/authhelper')
 const appearance = require('../lib/appearance');
 const healthConfig = require('../lib/readerhealthconfig');
 const readerHealth = require('../lib/readerhealth');
+const clientStatus = require('../lib/clientstatus');
 const db = require('../knex/knex');
 const csrf = require('../middleware/csrf');
 const maintenance = require('../lib/maintenance');
@@ -104,6 +105,19 @@ router.route('/settingsData')
 router.get('/readerHealth', sessionAdmin, async function (req, res) {
     res.json(await readerHealth.instance().status());
 });
+
+router.get('/clients', sessionAdmin, function (req, res, next) {
+    clientStatus.instance().list().then(rows => res.json(rows)).catch(next);
+});
+router.route('/clients/:id')
+    .post(sessionAdmin, csrf.verify, function (req, res, next) {
+        clientStatus.instance().update(req.params.id, req.body || {})
+            .then(found => res.status(found ? 200 : 404).json({ status: found ? 'ok' : 'failed' })).catch(next);
+    })
+    .delete(sessionAdmin, csrf.verify, function (req, res, next) {
+        clientStatus.instance().remove(req.params.id)
+            .then(found => res.status(found ? 200 : 404).json({ status: found ? 'ok' : 'failed' })).catch(next);
+    });
 
 // Small process-local rate limit prevents accidental button double-clicks or
 // repeated requests from flooding selected recipients. No state is changed.

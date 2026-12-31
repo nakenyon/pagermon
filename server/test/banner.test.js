@@ -76,7 +76,7 @@ describe('Announcement banner', () => {
                 bannerEnable: true, bannerSeverity: 'info', bannerContent: 'x'
             };
             const banner = path.join(views, 'global', 'banner.ejs');
-            ejs.render(fs.readFileSync(banner, 'utf8'), locals).should.contain('background-color: #1976d2');
+            ejs.render(fs.readFileSync(banner, 'utf8'), locals, { filename: banner }).should.contain('background-color: #1976d2');
             fs.readFileSync(path.join(views, 'auth.ejs'), 'utf8')
                 .should.match(/<% if \(bannerOnLogin\) \{ %>\s*<% include global\/banner\.ejs %>\s*<% \} %>/);
             fs.readFileSync(path.join(themesDir, theme, 'public', 'templates', 'admin', 'settings.html'), 'utf8')

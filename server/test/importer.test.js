@@ -87,7 +87,7 @@ describe('importer', function () {
   });
 
   it('plans user merges by email', async function () {
-    const plan = await importer.generatePlan({ source: sourceFile, system: 'York', targetDb: target });
+    const plan = await importer.generatePlan({ source: sourceFile, system: 'North', targetDb: target });
     plan.counts.capcodes.should.equal(2);
     plan.counts.messages.should.equal(2);
     plan.users[0].action.should.equal('merge');
@@ -97,7 +97,7 @@ describe('importer', function () {
 
   it('blocks apply while users require review', async function () {
     await source('users').where('id', 1).update({ username: 'targetuser', email: 'different@example.com' });
-    const plan = await importer.generatePlan({ source: sourceFile, system: 'York', targetDb: target });
+    const plan = await importer.generatePlan({ source: sourceFile, system: 'North', targetDb: target });
     plan.users[0].action.should.equal('REVIEW');
     try {
       await importer.applyPlan(plan, { targetDb: target });
@@ -108,7 +108,7 @@ describe('importer', function () {
   });
 
   it('dry-run imports everything then rolls back', async function () {
-    const plan = await importer.generatePlan({ source: sourceFile, system: 'York', targetDb: target });
+    const plan = await importer.generatePlan({ source: sourceFile, system: 'North', targetDb: target });
     const summary = await importer.applyPlan(plan, { targetDb: target, dryRun: true });
     summary.dryRun.should.equal(true);
     summary.capcodesInserted.should.equal(2);
@@ -118,13 +118,13 @@ describe('importer', function () {
   });
 
   it('applies imports with remapped aliases, system ids, wildcards and unmatched messages', async function () {
-    const plan = await importer.generatePlan({ source: sourceFile, system: 'York', targetDb: target });
+    const plan = await importer.generatePlan({ source: sourceFile, system: 'North', targetDb: target });
     const summary = await importer.applyPlan(plan, { targetDb: target });
-    summary.system.name.should.equal('York');
+    summary.system.name.should.equal('North');
     summary.capcodesInserted.should.equal(2);
     summary.messagesInserted.should.equal(2);
 
-    const system = await target('systems').where('name', 'York').first();
+    const system = await target('systems').where('name', 'North').first();
     const wildcard = await target('capcodes').where({ system_id: system.id, address: '013044_' }).first();
     should.exist(wildcard);
     const importedAlias = await target('capcodes').where({ system_id: system.id, address: '0001000' }).first();
@@ -137,7 +137,7 @@ describe('importer', function () {
   });
 
   it('is re-runnable and rejects changed sources', async function () {
-    const plan = await importer.generatePlan({ source: sourceFile, system: 'York', targetDb: target });
+    const plan = await importer.generatePlan({ source: sourceFile, system: 'North', targetDb: target });
     await importer.applyPlan(plan, { targetDb: target });
     const second = await importer.applyPlan(plan, { targetDb: target });
     second.capcodesSkipped.should.equal(2);

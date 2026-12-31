@@ -351,6 +351,7 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
     .run(['$rootScope', function ($rootScope) {
         var config = window.pagermonConfig || {};
         $rootScope.passwordReset = config.passwordReset === true;
+        $rootScope.mustChangePassword = config.mustChangePassword === true;
     }])
 
     .config(['$routeProvider', '$locationProvider', '$httpProvider', function ($routeProvider, $locationProvider, $httpProvider) {

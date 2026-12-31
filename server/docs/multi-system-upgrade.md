@@ -83,9 +83,9 @@ For hand-managed `config.json`, a key may carry a system name:
 
 ```json
 {
-  "name": "york-reader",
+  "name": "north-reader",
   "key": "replace-with-secret",
-  "system": "York"
+  "system": "North"
 }
 ```
 
@@ -98,9 +98,9 @@ A shared key can optionally permit source-based selection among named systems:
 {
   "name": "shared-reader",
   "key": "replace-with-secret",
-  "system": "Dauphin",
+  "system": "South",
   "allowSourceOverride": true,
-  "systems": ["Dauphin", "Cumberland"]
+  "systems": ["South", "East"]
 }
 ```
 

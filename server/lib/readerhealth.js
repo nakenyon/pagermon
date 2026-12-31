@@ -3,6 +3,8 @@ const config = require('./readerhealthconfig');
 const transport = require('../notifications/readerHealth');
 const logger = require('../log');
 
+const RETENTION_DAYS = 14;
+
 // One server process owns a database (the supported deployment). Serialize short
 // DB operations across receipt/config/checker paths. Never hold this queue or a
 // database transaction while talking to a notification provider.
@@ -78,6 +80,24 @@ function create(db, conf, options) {
         });
     }
 
+    // Also used by lib/clientstatus.js, whose incidents have type 'client'.
+    async function openIncident(trx, fields, monitor, now) {
+        const refs = await targets(monitor, trx);
+        const id = uuid.v4();
+        await trx('reader_incidents').insert(Object.assign({}, fields, {
+            id, reader_name: fields.reader_name.slice(0, 255), detected_at: now, status: 'open', targets: JSON.stringify(refs)
+        }));
+        await enqueue(trx, id, 'outage', refs.outage, now);
+        return id;
+    }
+    async function recoverIncident(trx, id, now) {
+        const incident = id && await trx('reader_incidents').where('id', id).first();
+        if (!incident || incident.status !== 'open') return;
+        await trx('reader_incidents').where('id', id).update({ status: 'recovered', recovered_at: now });
+        await trx('reader_deliveries').where({ incident_id: id, kind: 'outage', status: 'pending' }).update({ status: 'cancelled', updated_at: now });
+        await enqueue(trx, id, 'recovery', JSON.parse(incident.targets).recovery, now);
+    }
+
     async function record(keyId, receivedAt) {
         // Capture arrival time before waiting for other requests. Retrying a
         // failed write must preserve that time, not pretend a new page arrived.
@@ -91,14 +111,7 @@ function create(db, conf, options) {
                 await reconcile(trx, now);
                 const state = await trx('reader_health').where('key_id', keyId).first();
                 if (!state || !state.enabled) return;
-                if (state.incident_id) {
-                    const incident = await trx('reader_incidents').where('id', state.incident_id).first();
-                    if (incident && incident.status === 'open') {
-                        await trx('reader_incidents').where('id', incident.id).update({ status: 'recovered', recovered_at: now });
-                        await trx('reader_deliveries').where({ incident_id: incident.id, kind: 'outage', status: 'pending' }).update({ status: 'cancelled', updated_at: now });
-                        await enqueue(trx, incident.id, 'recovery', JSON.parse(incident.targets).recovery, now);
-                    }
-                }
+                await recoverIncident(trx, state.incident_id, now);
                 await trx('reader_health').where('key_id', keyId).update({ last_received: Math.max(now, Number(state.last_received) || 0), incident_id: null });
             }));
             if ((failedReceipts.get(keyId) || 0) <= now) failedReceipts.delete(keyId);
@@ -117,15 +130,11 @@ function create(db, conf, options) {
                 const last = Number(state.last_received === null ? state.started_at : state.last_received);
                 if (state.incident_id || now - last <= monitor.timeoutMinutes * 60) continue;
                 const key = keys().find(k => k.id === monitor.keyId);
-                const refs = await targets(monitor, trx);
-                const id = uuid.v4();
-                await trx('reader_incidents').insert({
-                    id, key_id: monitor.keyId, reader_name: (key.name || 'Reader').slice(0, 255),
-                    last_received: state.last_received, started_at: last + monitor.timeoutMinutes * 60,
-                    detected_at: now, status: 'open', targets: JSON.stringify(refs)
-                });
+                const id = await openIncident(trx, {
+                    key_id: monitor.keyId, reader_name: key.name || 'Reader',
+                    last_received: state.last_received, started_at: last + monitor.timeoutMinutes * 60
+                }, monitor, now);
                 await trx('reader_health').where('key_id', monitor.keyId).update({ incident_id: id });
-                await enqueue(trx, id, 'outage', refs.outage, now);
             }
         }));
     }
@@ -141,7 +150,19 @@ function create(db, conf, options) {
     function message(incident, kind, history) {
         const format = value => value === null ? 'No message received since monitoring was enabled' : new Date(Number(value) * 1000).toISOString();
         const recovery = kind === 'recovery';
-        const title = (conf.get('global:monitorName') || 'PagerMon') + ' — Reader ' + (recovery ? 'recovered: ' : 'inactive: ') + incident.reader_name;
+        const site = conf.get('global:monitorName') || 'PagerMon';
+        if (incident.type === 'client') return {
+            title: site + ' — Client ' + (recovery ? 'back online: ' : 'offline: ') + incident.reader_name,
+            text: [
+                recovery ? 'The client is checking in again.' : 'The client has missed two check-ins. Check its container, host and network connection. Pages may be missing.',
+                'Client: ' + incident.reader_name,
+                'Last check-in before outage: ' + format(incident.last_received),
+                recovery ? 'Back online: ' + format(incident.recovered_at) : 'Detected: ' + format(incident.detected_at),
+                'Incident: ' + incident.id,
+                'Times are UTC.'
+            ].join('\n')
+        };
+        const title = site + ' — Reader ' + (recovery ? 'recovered: ' : 'inactive: ') + incident.reader_name;
         return { title, text: [
             recovery ? 'Valid messages are being received again.' : 'No valid messages received within the configured timeout. Check the reader, decoder and network connection.',
             'Reader: ' + incident.reader_name,
@@ -167,7 +188,7 @@ function create(db, conf, options) {
                 const row = await trx('reader_deliveries').where('id', item.id).first();
                 if (!row || !['pending', 'sending'].includes(row.status)) return null;
                 const incident = await trx('reader_incidents').where('id', row.incident_id).first();
-                if (!incident || incident.status === 'disabled' || !monitors().some(m => m.keyId === incident.key_id) || (row.kind === 'outage' && incident.status !== 'open')) {
+                if (!incident || incident.status === 'disabled' || (incident.type !== 'client' && !monitors().some(m => m.keyId === incident.key_id)) || (row.kind === 'outage' && incident.status !== 'open')) {
                     await trx('reader_deliveries').where('id', row.id).update({ status: 'cancelled', updated_at: clock() });
                     return null;
                 }
@@ -212,6 +233,37 @@ function create(db, conf, options) {
         try { await deliver(); } catch (_) { fail(); }
         finally { working = false; }
     }
+    // Drops closed incidents, with their deliveries, once nothing has happened to
+    // them for RETENTION_DAYS. An incident goes as a unit or not at all: an open
+    // one still needs its outage deliveries for the recovery summary, and one
+    // with unsent notifications is still being worked on. Never rejects.
+    async function purge() {
+        try {
+            const cutoff = clock() - RETENTION_DAYS * 86400;
+            const count = await serial(() => db.transaction(async trx => {
+                const old = await trx('reader_incidents').whereNot('status', 'open')
+                    .where('detected_at', '<', cutoff)
+                    .where(function () { this.whereNull('recovered_at').orWhere('recovered_at', '<', cutoff); })
+                    .whereNotExists(function () {
+                        this.select('id').from('reader_deliveries')
+                            .whereRaw('reader_deliveries.incident_id = reader_incidents.id')
+                            .where(function () { this.whereIn('status', ['pending', 'sending']).orWhere('updated_at', '>=', cutoff); });
+                    }).select('id');
+                // Chunked: databases limit the number of bound values.
+                for (let i = 0; i < old.length; i += 500) {
+                    const ids = old.slice(i, i + 500).map(row => row.id);
+                    await trx('reader_deliveries').whereIn('incident_id', ids).del();
+                    await trx('reader_incidents').whereIn('id', ids).del();
+                }
+                return old.length;
+            }));
+            if (count) logger.main.info('Reader health: purged ' + count + ' incidents closed more than ' + RETENTION_DAYS + ' days ago');
+            return count;
+        } catch (err) {
+            logger.main.error('Reader health: history purge failed: ' + err);
+            return 0;
+        }
+    }
     async function sync() {
         await serial(() => db.transaction(trx => reconcile(trx, clock())));
     }
@@ -234,7 +286,7 @@ function create(db, conf, options) {
             for (const email of new Set(users.map(u => u.email))) await send(conf, { type: 'email', email }, msg);
         } else await send(conf, d, msg);
     }
-    return { record, tick, sync, status, test, reportError: fail };
+    return { record, tick, sync, purge, status, test, reportError: fail, serial, openIncident, recoverIncident, cancel };
 }
 let singleton;
 function instance() {

@@ -1,0 +1,33 @@
+[
+  {
+    "version": "2026.12.31",
+    "changes": [
+      "Your theme, font and font size now follow your login. Pick them from the Appearance menu while logged in and they apply wherever you log in.",
+      "You can filter the message list by several aliases at once. Tick them in the aliases menu beside the other message list buttons.",
+      "If a receiver goes offline, a banner above the message list says so, because pages may be missing until it is back.",
+      "Alias names, capcodes and icons are now readable in every theme, whatever color they are set to.",
+      "Changes that affect you now show up here after an update. To see them again, use the What's new link at the bottom of the page."
+    ]
+  },
+  {
+    "version": "2026.12.30",
+    "changes": [
+      "Page times now include the seconds in every theme.",
+      "In the message list, the agency lines up with the alias and the rest of the row.",
+      "The system selector sits beside the other message list buttons in every theme."
+    ]
+  },
+  {
+    "version": "2026.12.29",
+    "changes": [
+      "Choose your own theme, font and font size from the new Appearance menu at the top of the page.",
+      "There is a new dark theme, Dracula."
+    ]
+  },
+  {
+    "version": "2026.9.15",
+    "changes": [
+      "If your site follows more than one paging system, you can choose which one the message list shows."
+    ]
+  }
+]

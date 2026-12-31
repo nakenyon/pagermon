@@ -18,7 +18,7 @@
     <p style="padding-left: 15px;" class="text-muted">
       Import another PagerMon instance's <code>messages.db</code> into a paging
       system. Copy the source database inside the container first, for example
-      <code>/data/imports/york/messages.db</code>. Apply runs in maintenance mode
+      <code>/data/imports/north-county/messages.db</code>. Apply runs in maintenance mode
       as a background job.
     </p>
   </div>
@@ -30,11 +30,11 @@
     <form name="importForm" ng-submit="analyze()">
       <div class="form-group">
         <label>Source messages.db path</label>
-        <input class="form-control" ng-model="importRequest.source" required placeholder="/data/imports/york/messages.db">
+        <input class="form-control" ng-model="importRequest.source" required placeholder="/data/imports/north-county/messages.db">
       </div>
       <div class="form-group">
         <label>Target system name</label>
-        <input class="form-control" ng-model="importRequest.system" required list="knownSystems" placeholder="York">
+        <input class="form-control" ng-model="importRequest.system" required list="knownSystems" placeholder="North County">
         <datalist id="knownSystems">
           <option ng-repeat="system in systems" value="{{ system.name }}"></option>
         </datalist>

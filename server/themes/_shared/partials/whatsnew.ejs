@@ -1,0 +1,58 @@
+<% if (typeof whatsNew !== 'undefined') { %>
+<%# Opens itself after an update, and from the footer's link. Entries: lib/whatsnew.json. The modal classes are for each theme's colours. %>
+<div id="whats-new" class="modal-content<%= whatsNew.open ? ' only-new' : '' %>" role="dialog" aria-labelledby="whats-new-title" tabindex="-1" ng-non-bindable<% if (!whatsNew.open) { %> style="display: none;"<% } %>>
+  <div class="modal-header">
+    <button type="button" class="close" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+    <h4 class="modal-title" id="whats-new-title">What's new</h4>
+  </div>
+  <div class="modal-body">
+    <% whatsNew.entries.forEach(function (entry, i) { %>
+    <div<%- i >= whatsNew.unseen ? ' class="seen"' : '' %>>
+      <strong><%= entry.version %></strong>
+      <ul>
+        <% entry.changes.forEach(function (change) { %>
+        <li><%= change %></li>
+        <% }); %>
+      </ul>
+    </div>
+    <% }); %>
+  </div>
+</div>
+<style>
+  #whats-new { position: fixed; right: 15px; bottom: 80px; z-index: 1025; width: 380px; max-width: calc(100vw - 30px); outline: 0; }
+  #whats-new .modal-header { padding: 12px 15px; }
+  #whats-new .modal-header h4 { font-size: 18px; margin: 0; }
+  #whats-new .close { color: inherit; opacity: .8; }
+  #whats-new .modal-body { padding: 15px; max-height: 50vh; overflow-y: auto; }
+  #whats-new ul { padding-left: 20px; margin: 5px 0 12px; }
+  #whats-new li { margin-bottom: 5px; }
+  #whats-new.only-new .seen { display: none; }
+</style>
+<script>
+  (function () {
+    var box = $('#whats-new'), unseen = <%- whatsNew.unseen > 0 %>;
+    function close() {
+      box.hide();
+      if (!unseen) return;
+      unseen = false;
+      // Read by lib/whatsnew.js.
+      document.cookie = 'pagermon_whatsnew=' + encodeURIComponent('<%= whatsNew.latest %>') + '; path=/; samesite=lax; max-age=31536000';
+<% if (whatsNew.onAccount) { %>
+      // Saved on the account by routes/auth.js. If this fails it is shown again.
+      var token = /(?:^|; )XSRF-TOKEN=([^;]*)/.exec(document.cookie);
+      $.ajax({
+        url: '/auth/whatsnew', method: 'POST', contentType: 'application/json', data: JSON.stringify({ version: '<%= whatsNew.latest %>' }),
+        headers: { 'X-XSRF-TOKEN': token ? decodeURIComponent(token[1]) : '' }
+      });
+<% } %>
+    }
+    box.find('.close').on('click', close);
+    box.on('keydown', function (e) { if (e.which === 27) close(); });
+    $('#whats-new-link').on('click', function (e) {
+      e.preventDefault();
+      // The link lists everything, not only what is new.
+      box.removeClass('only-new').show().focus();
+    });
+  })();
+</script>
+<% } %>

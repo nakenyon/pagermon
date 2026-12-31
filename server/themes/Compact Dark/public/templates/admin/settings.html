@@ -5,13 +5,14 @@
   <button type="button" class="close" data-dismiss="alert" aria-label="Close" ng-click="alertMessage.show = false">&times;</button>
   <strong>{{alertMessage.text}}</strong>
 </div>
-<div class="row" style="padding-top: 10px; "">
+<div class="row settings-page" style="padding-top: 10px;">
   <div class="col-xs-12">
           <h4 style="padding-left: 15px; "><a href="/admin/">Admin</a> / Settings</h4>
           <hr />
-          <form ng-submit="settingsSubmit()" class="form-horizontal" style="padding-bottom: 70px;">
+          <form id="settings-form" novalidate ng-submit="settingsSubmit()" class="form-horizontal">
 
-            <h5 >Global</h5>
+            <div data-section="general" ng-show="section === 'general'">
+            <h5>General</h5>
             <div class="form-group">
               <label for="global.loglevel" class="col-xs-4 col-sm-3 control-label">Log level</label>
               <div class="col-xs-8 col-sm-9">
@@ -30,6 +31,16 @@
                   <option ng-repeat="theme in themes" value="{{theme}}"">{{theme}}</option>
                 </select>
                 <span id="helpBlock" class="help-block">The theme shown to anyone who has not picked their own from the Appearance menu.</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="global.whatsNewPublic" class="col-xs-4 col-sm-3 control-label">What's New for Visitors</label>
+              <div class="col-xs-8 col-sm-9">
+                <div class="checkbox">
+                  <label>
+                    <input type="checkbox" name="global.whatsNewPublic" ng-model="settings.global.whatsNewPublic"> Also show the What's new box and footer link to people who are not logged in. Logged-in users always see them.
+                  </label>
+                </div>
               </div>
             </div>
             <div class="form-group">
@@ -77,6 +88,22 @@
                 <span id="helpBlock" class="help-block">The external address users reach this server on, including <code>http://</code> or <code>https://</code>. Required for password reset - links in emails are built from this. It is never taken from the incoming request, because a forged Host header would otherwise put an attacker's address in a genuine reset email. Overridden by the <code>PAGERMON_URL</code> environment variable if set.</span>
               </div>
             </div>
+            <div class="form-group">
+              <label for="global.SpecificAliasRefresh" class="col-xs-4 col-sm-3 control-label">Refresh Specific Alias</label>
+              <div class="col-xs-8 col-sm-9">
+              <div class="checkbox">
+                <label>
+                <input type="checkbox" name="global.SpecificAliasRefresh" ng-model="settings.global.SpecificAliasRefresh">
+                Refresh all messages for a specific Alias, when the Alias is saved. 
+        <span id="helpBlock" class="help-block">This mitigates the need for an Alias Refresh every time an alias is saved, but does not effect <b>_</b> wildcard alias.</span>
+                </label>
+              </div>
+              </div>
+            </div>
+            </div>
+
+            <div data-section="announcements" ng-show="section === 'announcements'">
+            <h5>Announcements</h5>
             <div class="form-group">
               <label for="global.frontPopupEnable" class="col-xs-4 col-sm-3 control-label">Enable One Time Modal</label>
               <div class="col-xs-8 col-sm-9">
@@ -139,20 +166,10 @@
                 <span id="helpBlock" class="help-block">Announcement text. Supports basic formatting and links.</span>
               </div>
             </div>
-            <div class="form-group">
-              <label for="global.SpecificAliasRefresh" class="col-xs-4 col-sm-3 control-label">Refresh Specific Alias</label>
-              <div class="col-xs-8 col-sm-9">
-              <div class="checkbox">
-                <label>
-                <input type="checkbox" name="global.SpecificAliasRefresh" ng-model="settings.global.SpecificAliasRefresh">
-                Refresh all messages for a specific Alias, when the Alias is saved. 
-        <span id="helpBlock" class="help-block">This mitigates the need for an Alias Refresh every time an alias is saved, but does not effect <b>_</b> wildcard alias.</span>
-                </label>
-              </div>
-              </div>
             </div>
 
-            <h5 >Database</h5><span class="text-warning">These settings require restart to take effect.</span>
+            <div data-section="database" ng-show="section === 'database'">
+            <h5>Database</h5><span class="text-warning">These settings require restart to take effect.</span>
             <div class="form-group">
               <label for="database.type" class="col-xs-4 col-sm-3 control-label">Type</label>
               <div class="col-xs-8 col-sm-9">
@@ -250,7 +267,10 @@
               </div>
             </div>
 
-            <h5 >Messages</h5>
+            </div>
+
+            <div data-section="messages" ng-show="section === 'messages'">
+            <h5>Messages</h5>
             <div class="form-group">
               <label for="messages.maxLimit" class="col-xs-4 col-sm-3 control-label">Max limit per page</label>
               <div class="col-xs-8 col-sm-9">
@@ -466,7 +486,10 @@
             </div>
 
             <hr />
-            <h5>Email</h5><span class="text-muted">Outbound mail for password resets and email confirmation. Separate from the SMTP notification plugin below, which sends pager messages.</span>
+            </div>
+
+            <div data-section="email" ng-show="section === 'email'">
+            <h5>Email</h5><span class="text-muted">Outbound mail for password resets and email confirmation. Separate from the SMTP plugin, which sends pager messages.</span>
             <div class="form-group">
               <label for="mail.enabled" class="col-xs-4 col-sm-3 control-label">Enable Email</label>
               <div class="col-xs-8 col-sm-9">
@@ -555,7 +578,10 @@
                 <span ng-if="mailTestResult" class="text-{{mailTestResult.type}}">{{mailTestResult.text}}</span>
               </div>
             </div>
-            <h5 >Auth</h5>
+            </div>
+
+            <div data-section="signin" ng-show="section === 'signin'">
+            <h5>Sign-in</h5>
             <div class="form-group">
               <label for="auth.registration" class="col-xs-4 col-sm-3 control-label">Type</label>
               <div class="col-xs-8 col-sm-9">
@@ -590,10 +616,10 @@
                 <span id="helpBlock" class="help-block">Applies to registration, password changes and admin-created accounts. Minimum 8, defaults to 10. Existing passwords are not affected.</span>
               </div>
             </div>
-            </fieldset>
-            <div class="row">
-            <label class="col-xs-4 col-sm-3 control-label">API Keys</label>
             </div>
+
+            <div data-section="keys" ng-show="section === 'keys'">
+            <h5>API keys</h5>
             <div class="form-group">
               <div class="col-sm-11 col-sm-offset-1">
               <table class="table table-striped table-condensed">
@@ -640,9 +666,13 @@
               </div>
             </div>
 
-            <div ng-include="'/templates/admin/readerHealth.html?v=reader-health-1'"></div>
+            </div>
 
-            <h5 >Monitoring</h5>
+            <!-- Clients and Reader Health sections -->
+            <div ng-include="'/templates/admin/readerHealth.html?v=' + version"></div>
+
+            <div data-section="analytics" ng-show="section === 'analytics'">
+            <h5>Analytics</h5>
             <div class="form-group">
               <label for="monitoring.azureEnable" class="col-xs-4 col-sm-3 control-label">Azure Application Insights</label>
               <div class="col-xs-8 col-sm-9">
@@ -678,10 +708,10 @@
                 <span id="helpBlock" class="help-block">Tracking ID. See <a href=https://support.google.com/analytics/answer/1008080?hl=en>Documentation</a></span>
               </div>
             </div>
+            </div>
 
-
-
-            <h4 >Plugins</h4>
+            <div data-section="plugins" ng-show="section === 'plugins'">
+            <h4>Plugins</h4>
             <div class="plugin-group" ng-repeat="plugin in plugins">
               <hr />
               <div class="row">
@@ -721,8 +751,11 @@
                 </div>
               </div>
             </div>
-            <div class="btn-group-vertical">
-              <button type="submit" class="btn btn-success ">Save</button>
+            </div>
+
+            <div class="settings-save">
+              <button type="submit" class="btn btn-success">Save</button>
+              <span ng-show="unsaved">Unsaved changes. Save covers every section.</span>
             </div>
           </form>
         </div>

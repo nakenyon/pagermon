@@ -21,7 +21,10 @@ const csrf = require('../middleware/csrf');
 const sessionversion = require('../middleware/sessionversion');
 const usertokens = require('../lib/usertokens');
 const passwordpolicy = require('../lib/passwordpolicy');
+const invite = require('../lib/invite');
 const passwordreset = require('../lib/passwordreset');
+const appearance = require('../lib/appearance');
+const whatsnew = require('../lib/whatsnew');
 const siteurl = require('../lib/siteurl');
 const mailer = require('../mail/mailer');
 const mailTemplates = require('../mail/templates');
@@ -150,7 +153,13 @@ router.route('/login')
                                 res.status(401).send({ status: 'failed', error: 'Check Details and try again' });
                                 logger.auth.debug(`Login Failed: ${req.body.username}`);
                         } else if (user) {
-                                if (user.status !== 'disabled') {
+                                if (user.status !== 'disabled' && invite.isExpired(user)) {
+                                        res.status(401).send({
+                                                status: 'failed',
+                                                error: 'Your temporary password has expired, ask your administrator to reset it',
+                                        });
+                                        logger.auth.info(`Login refused, temporary password expired: ${user.username}`);
+                                } else if (user.status !== 'disabled') {
                                         // Session fixation: passport reuses whatever session id the
                                         // client already had, so an id planted before login stays
                                         // valid after it. Regenerate first, which means re-issuing
@@ -188,9 +197,9 @@ router.route('/login')
                                                         return db
                                                                 .from('users')
                                                                 .where('id', '=', id)
-                                                                .update({
+                                                                .update(Object.assign({
                                                                         lastlogondate: currentDatetime,
-                                                                })
+                                                                }, appearance.adopt(req, user), whatsnew.adopt(req, user)))
                                                                 .then(() => {
                                                                         // Reset the bruteforce counter after a successful login.
                                                                         // ExpressBrute's reset() takes (ip, key, callback), so the
@@ -200,7 +209,12 @@ router.route('/login')
                                                                         // between. req.brute.reset() is attached by the prevent
                                                                         // middleware and clears the exact key it counted against.
                                                                         if (req.brute && req.brute.reset) req.brute.reset();
-                                                                        if (user.role !== 'admin') {
+                                                                        if (Number(user.mustchangepw)) {
+                                                                                res.status(200).send({
+                                                                                        status: 'ok',
+                                                                                        redirect: '/auth/reset',
+                                                                                });
+                                                                        } else if (user.role !== 'admin') {
                                                                                 res.status(200).send({
                                                                                         status: 'ok',
                                                                                         redirect: '/',
@@ -244,6 +258,40 @@ router.route('/logout').get(authHelper.isLoggedIn, function(req, res) {
         req.logout();
         logger.auth.debug(`Successful Logout ${username}`);
         res.redirect('/');
+});
+
+// Saves the navbar's Appearance menu to the account. Logged-out visitors keep
+// theirs in cookies and never call this.
+router.route('/appearance').post(function(req, res) {
+        if (!req.isAuthenticated() || !req.user || !req.user.id) {
+                return res.status(401).json({ status: 'failed', error: 'Not logged in' });
+        }
+        return db('users')
+                .where('id', req.user.id)
+                .update({ appearance: appearance.serialize(req.body) })
+                .then(() => res.status(200).json({ status: 'ok' }))
+                .catch(err => {
+                        logger.db.error(err);
+                        res.status(500).json({ status: 'failed', error: 'An error occured' });
+                });
+});
+
+// Remembers that the "What's new" box was dismissed.
+router.route('/whatsnew').post(function(req, res) {
+        if (!req.isAuthenticated() || !req.user || !req.user.id) {
+                return res.status(401).json({ status: 'failed', error: 'Not logged in' });
+        }
+        const { version } = req.body;
+        // An old tab may be dismissing an older version than the one on record.
+        if (!whatsnew.isNewer(version, req.user.whatsnew)) return res.status(200).json({ status: 'ok' });
+        return db('users')
+                .where('id', req.user.id)
+                .update({ whatsnew: version })
+                .then(() => res.status(200).json({ status: 'ok' }))
+                .catch(err => {
+                        logger.db.error(err);
+                        res.status(500).json({ status: 'failed', error: 'An error occured' });
+                });
 });
 
 router.route('/profile/').get(authHelper.isLoggedIn, function(req, res) {
@@ -547,6 +595,8 @@ router.route('/register')
                                                                 role: 'user',
                                                                 status: 'active',
                                                                 lastlogondate: Date.now(),
+                                                                ...appearance.adopt(req, {}),
+                                                                ...whatsnew.adopt(req, {}),
                                                         })
                                                         .then(() => {
                                                                 passport.authenticate('login-user', (err, user) => {
@@ -695,7 +745,7 @@ function applyNewPassword(user, password) {
         return hashPassword(password).then(hash =>
                 db('users')
                         .where('id', user.id)
-                        .update({ password: hash, pwchangedat: usertokens.nowSeconds() })
+                        .update({ password: hash, pwchangedat: usertokens.nowSeconds(), mustchangepw: 0, temppwexpires: null })
                         .then(() => {
                                 // Best-effort: an account whose password was changed by
                                 // someone else only finds out if this arrives, but a mail

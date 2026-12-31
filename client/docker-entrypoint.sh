@@ -83,6 +83,7 @@ run_rtl_fm() {
         echo "Squelch level set to $SQUELCH." >&2
     fi
 
+    echo "Running: rtl_fm $*" >&2
     rtl_fm "$@"
 }
 
@@ -108,6 +109,8 @@ run_multimon() {
     [ -n "$MULTIMON_EXTRA_ARGS" ] && set -- "$@" $MULTIMON_EXTRA_ARGS
     set -- "$@" /dev/stdin
 
+    # stderr again: stdout is the decoded pages piped into reader.js.
+    echo "Running: multimon-ng $*" >&2
     multimon-ng "$@"
 }
 

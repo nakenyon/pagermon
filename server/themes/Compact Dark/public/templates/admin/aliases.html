@@ -23,7 +23,7 @@
     <p></p>
     <div class="" ng-repeat="group in filteredAliasGroups">
       <h4 style="padding-left: 15px; margin-top: 20px;">
-        <span class="label" style="background-color: {{group.color}};">{{group.name}}</span>
+        <span class="label" style="background-color: {{group.color}}; color: {{group.color | textOver}};">{{group.name}}</span>
         <small>{{group.aliases.length}} aliases</small>
       </h4>
       <table class="table table-condensed table-hover table-striped valign">
@@ -44,16 +44,16 @@
         <tr ng-repeat="alias in group.aliases">
           <!-- TODO: Add links to filters -->
           <td class="shrink" style="vertical-align: middle;"><input ng-model="alias.selected" type="checkbox"/></td>
-          <td class="shrink clickable-td" ng-click="aliasDetail(alias.id);" style="color: #d32d27;">
+          <td class="shrink clickable-td" ng-click="aliasDetail(alias.id);" style="color: #e78c88;">
             <span style="font-family: monospace;"><strong>{{alias.id}}</strong></span>
           </td>
-          <td class="shrink clickable-td" ng-click="aliasDetail(alias.id);" style="color: #d32d27;">
+          <td class="shrink clickable-td" ng-click="aliasDetail(alias.id);" style="color: #e78c88;">
             <span style="font-family: monospace;"><strong>{{alias.address}}</strong></span>
           </td>
           <td class="shrink" style="background-color: {{alias.color || 'white'}};">
-            <span style="color: {{ alias.color ? 'black' : 'white' }};"><strong>{{alias.color}}</strong></span>
+            <span style="color: {{ alias.color ? (alias.color | textOver) : 'white' }};"><strong>{{alias.color}}</strong></span>
           <td class="shrink">
-              <span ng-if="alias.icon" class="fa-stack fa-lg fa-fw" style="color: {{alias.color || 'white'}};">
+              <span ng-if="alias.icon" class="fa-stack fa-lg fa-fw" style="color: {{alias.color || 'white'}}; --on: {{alias.color || 'white' | textOver:'icon'}};">
                 <i class="fa fa-circle fa-stack-2x"></i>
                 <i class="fa fa-{{alias.icon}} fa-stack-1x fa-inverse"></i>
               </span>
@@ -62,7 +62,7 @@
           <td class="shrink" ><strong>{{alias.agency || ''}}</strong></td>
           <td class="shrink"><i class="fa fa-circle text-success" ng-if="alias.ignore == 0"></i><i
                   class="fa fa-exclamation-circle text-danger" ng-if="alias.ignore == 1"></i></td>
-          <td class="expand clickable-td" ng-click="aliasDetail(alias.id);" style="color: #d32d27;">{{alias.alias ||
+          <td class="expand clickable-td" ng-click="aliasDetail(alias.id);" style="color: #e78c88;">{{alias.alias ||
             ''}}
           </td>
           <td class="shrink clickable-td" ng-click="aliasMessages(alias.id);"><i

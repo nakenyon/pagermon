@@ -86,10 +86,11 @@
             <li><a href="#" ng-click="selectAllSystems();">All systems</a></li>
             <li class="divider"></li>
             <li ng-repeat="sys in systemFilter.systems"><a href="#" ng-click="toggleSystem(sys.id);">
-              <i class="fa fa-fw" ng-class="systemFilter.selected[sys.id] ? 'fa-check-square-o' : 'fa-square-o'"></i>
+              <input type="checkbox" ng-checked="systemFilter.selected[sys.id]" tabindex="-1" aria-hidden="true" style="pointer-events: none; margin: 0 6px 0 0; vertical-align: middle;">
               {{sys.label || sys.name}}</a></li>
           </ul>
         </span>
+        <% include ../../_shared/partials/aliasfilter.ejs %>
         </div>
       </div>
       <table class="table table-condensed table-hover table-striped valign">
@@ -109,7 +110,7 @@
             <th class="noMobile noSmall"></th>
             <th style="text-align: center;">Message
               <span ng-if="filter || hasQuery" class="pull-left" style="vertical-align: middle; padding-right: 10px;">
-                  <strong>Filter:</strong> <a ng-href="/" style="margin-bottom: 3px;" class="btn btn-primary btn-xs">{{filter || origQuery}} <i class="fa fa-fw fa-times"></i></a>
+                  <strong>Filter:</strong> <a ng-href="/" style="margin-bottom: 3px;" class="btn btn-primary btn-xs">{{filterLabel()}} <i class="fa fa-fw fa-times"></i></a>
               </span></th>
           </tr>
         </thead>
@@ -119,24 +120,24 @@
             <td class="shrink">{{message.timestamp}}</td>
             <% if (systems && systems.length > 1) { %>
               <td class="shrink noMobile noSmall clickable-td" style="background-color: {{message.system_color || 'grey'}}; text-align: center;">
-                <span class="small" style="color: white; font-family: monospace;"><strong>{{message.system_name}}</strong></span>
+                <span class="small" style="color: {{message.system_color || 'grey' | textOver}}; font-family: monospace;"><strong>{{message.system_name}}</strong></span>
               </td>
             <% } %>
             <% if (showsource) { %>
               <td class="shrink noMobile noSmall clickable-td" uib-popover-template="'templates/popover.html'" popover-append-to-body=true ng-click="popoverEl = 'source'" popover-trigger="'outsideClick'" style="background-color: {{message.color || 'grey'}}; text-align: center;">
-                <span class="small" style="color: white; font-family: monospace;"><strong>{{message.source}}</strong></span>
+                <span class="small" style="color: {{message.color || 'grey' | textOver}}; font-family: monospace;"><strong>{{message.source}}</strong></span>
               </td>
             <% } %>
             <% if (!hidecapcode || (login && user.role == 'admin')) { %>
               <td class="shrink noMobile noSmall clickable-td" uib-popover-template="'templates/popover.html'" popover-append-to-body=true ng-click="popoverEl = 'address'" popover-trigger="'outsideClick'" style="background-color: {{message.color || 'grey'}}; text-align: center;">
-                <span class="small" style="color: white; font-family: monospace;"><strong>{{message.address}}</strong></span>
+                <span class="small" style="color: {{message.color || 'grey' | textOver}}; font-family: monospace;"><strong>{{message.address}}</strong></span>
               </td>
             <% } %>
             <td class="shrink clickable-td" ng-if="message.agency" uib-popover-template="'templates/popover.html'" popover-append-to-body=true ng-click="popoverEl = 'agency'" popover-trigger="'outsideClick'">
               <% if (iconsize == 'small') { %>
-              <span class="fa-stack fa-fw" style="color: {{message.color || 'grey'}};">
+              <span class="fa-stack fa-fw" style="color: {{message.color || 'grey'}}; --on: {{message.color || 'grey' | textOver:'icon'}};">
               <% } else { %>
-              <span class="fa-stack fa-lg fa-fw" style="color: {{message.color || 'grey'}};">
+              <span class="fa-stack fa-lg fa-fw" style="color: {{message.color || 'grey'}}; --on: {{message.color || 'grey' | textOver:'icon'}};">
               <% } %>
                 <i class="fa fa-circle fa-stack-2x"></i>
                 <i ng-if="message.icon" class="fa fa-{{message.icon}} fa-stack-1x fa-inverse"></i>
@@ -146,9 +147,9 @@
             </td>
             <td class="shrink" ng-if="!message.agency">
               <% if (iconsize == 'small') { %>
-              <span class="fa-stack fa-fw" style="color: {{message.color || 'grey'}};">
+              <span class="fa-stack fa-fw" style="color: {{message.color || 'grey'}}; --on: {{message.color || 'grey' | textOver:'icon'}};">
               <% } else { %>
-              <span class="fa-stack fa-lg fa-fw" style="color: {{message.color || 'grey'}};">
+              <span class="fa-stack fa-lg fa-fw" style="color: {{message.color || 'grey'}}; --on: {{message.color || 'grey' | textOver:'icon'}};">
               <% } %>
                 <i class="fa fa-circle fa-stack-2x"></i>
                 <i ng-if="message.icon" class="fa fa-{{message.icon}} fa-stack-1x fa-inverse"></i>
@@ -159,7 +160,7 @@
             <td class="shrink noMobile clickable-td"
                 uib-popover-template="'templates/popover.html'" popover-append-to-body=true
                 ng-click="popoverEl = 'alias'" popover-trigger="'outsideClick'">
-              <span class="alias-name" style="--alias: {{message.color || 'white'}};">{{message.alias || 'Unknown'}}</span>
+              <span style="color: {{message.color || 'white' | readable:0.5}};">{{message.alias || 'Unknown'}}</span>
             </td>
             <td class="expand">
               <div highlight="message.message" replacement="init.replaceText" class="pagerMessage"></div>
@@ -205,6 +206,7 @@
       timeFormat: "HH:mm:ss"
     };
   </script>
+  <script src="/javascripts/colours.js?v=<%= version %>"></script>
   <script src="/javascripts/messages.main.js?v=<%= version %>"></script>
 
 </div>

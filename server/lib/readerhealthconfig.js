@@ -98,6 +98,10 @@ async function prepare(settings, previous, db) {
         const emailUsed = m.recoveryUserIds.length || m.destinationIds.some(id => h.destinations.some(d => d.id === id && d.type === 'email'));
         if (m.enabled && emailUsed && !(settings.mail && settings.mail.enabled && settings.mail.host && settings.mail.fromAddress)) throw new ValidationError('Configure and enable Email before enabling email notifications');
     });
+    const clientIds = h.clientDestinationIds === undefined ? [] : h.clientDestinationIds;
+    if (!Array.isArray(clientIds) || clientIds.some(id => !destIds.has(id))) throw new ValidationError('Unknown notification destination');
+    if (clientIds.some(id => h.destinations.some(d => d.id === id && d.type === 'email')) &&
+        !(settings.mail && settings.mail.enabled && settings.mail.host && settings.mail.fromAddress)) throw new ValidationError('Configure and enable Email before enabling email notifications');
     return settings;
 }
 

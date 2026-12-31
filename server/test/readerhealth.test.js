@@ -183,6 +183,61 @@ describe('Reader health state machine (isolated database and clock)', function (
         await service.record(keyA); await service.tick();
         assert.equal(sent.filter(s => s.m.title.includes('recovered')).length, 1); // additional recipient 2
     });
+    describe('history purge', function () {
+        const DAY = 86400;
+        async function counts() {
+            return [(await db('reader_incidents')).length, (await db('reader_deliveries')).length];
+        }
+        // Closes both readers' incidents and sends the recovery notices.
+        async function recovered() {
+            await outage();
+            await service.record(keyA); await service.record(keyB); await service.tick();
+        }
+        it('removes closed incidents and their deliveries only after 14 days', async function () {
+            await recovered();
+            const before = await counts();
+            assert.equal(before[0], 2); assert(before[1] > 0);
+            now += 14 * DAY;
+            assert.equal(await service.purge(), 0);
+            assert.deepEqual(await counts(), before);
+            now += 1;
+            assert.equal(await service.purge(), 2);
+            assert.deepEqual(await counts(), [0, 0]);
+        });
+        it('keeps an open incident and its deliveries, and counts from recovery', async function () {
+            await outage();
+            const before = await counts();
+            now += 60 * DAY;
+            assert.equal(await service.purge(), 0);
+            assert.deepEqual(await counts(), before);
+            await service.record(keyA); await service.record(keyB); await service.tick();
+            assert(sent.some(s => s.m.text.includes('Outage delivery status: sent')));
+            now += 13 * DAY;
+            assert.equal(await service.purge(), 0);
+        });
+        it('keeps an old closed incident that still has unsent notifications', async function () {
+            await recovered();
+            const one = await db('reader_incidents').where('key_id', keyA).first();
+            await db('reader_deliveries').where({ incident_id: one.id, kind: 'recovery' }).update({ status: 'pending' });
+            now += 15 * DAY;
+            assert.equal(await service.purge(), 1);
+            assert.deepEqual((await db('reader_incidents')).map(i => i.id), [one.id]);
+        });
+        it('removes disabled incidents and leaves the monitor state alone', async function () {
+            await outage();
+            values.readerHealth.monitors[0].enabled = false;
+            await service.sync();
+            const states = await db('reader_health');
+            now += 15 * DAY;
+            assert.equal(await service.purge(), 1);
+            assert.deepEqual((await db('reader_incidents')).map(i => i.key_id), [keyB]);
+            assert.deepEqual(await db('reader_health'), states);
+        });
+        it('reports a storage failure without rejecting', async function () {
+            await migration.down(db);
+            assert.equal(await service.purge(), 0);
+        });
+    });
     it('validates IDs, recipients, destination URLs and preserves masked credentials', async function () {
         const d = { id: dest, name: 'Discord', type: 'discord', webhook: 'https://discord.com/api/webhooks/123/abcDEF_123' };
         const previous = { auth: { keys: values['auth:keys'] }, readerHealth: { destinations: [d], monitors: [] } };

@@ -1,3 +1,58 @@
+# 2026.12.31
+
+* **The admin pages have a menu down the left-hand side.** It links to Aliases, Users,
+  Systems, Imports and each part of Settings. Settings now shows one section at a
+  time, each with its own address. They are still one form, so Save covers every
+  section. PagerMon says when there are unsaved changes and asks before leaving. If a
+  field stops a save, its section opens. On small screens the menu folds into a
+  button. "Global" is now "General", "Auth" is "Sign-in" and "API keys", and
+  "Monitoring" is "Analytics"; the pop-up and banner settings are under
+  "Announcements".
+* **Aliases are readable in any color.** On every theme, text in an alias color is
+  shifted only as far as needed to read against the background. Text and icons on top
+  of an alias or system color are white or black, whichever shows. The color itself is
+  still used as set for cells and icons. The dark themes' red admin table text is
+  lighter too.
+* Compact Default shows the System column on windows narrower than 1366px, like the
+  other themes.
+* On phones, the Users button on the admin page opens Users. It led nowhere. The Help
+  button opens this fork's guides.
+* **Filter the message list by several aliases.** A searchable menu beside the system
+  selector takes any number of aliases. The choice is kept in the page's address, so a
+  filtered view can be bookmarked, and searching stays within it. Browser
+  notifications follow the filter too. The new `GET /api/aliases` lists aliases
+  without their capcodes, and `alias` on `/api/messages` and `/api/messageSearch`
+  takes comma-separated ids.
+* Changing page in the message list no longer loads the messages twice.
+* Fixed: new messages did not appear in a filtered list that was empty, and pushed out
+  older ones in a list shorter than a page.
+* **Theme, font and font size now follow your login.** Choosing them while logged
+  in saves them to your account, so they apply wherever you log in. An account
+  without a choice takes on the browser's at the next login. Logged out, the
+  choice still belongs to the browser.
+* **Users see what changed after an update.** A small "What's new" box appears until
+  it is dismissed, and can be reopened from a link in the footer. It lists only
+  changes users would notice, from `server/lib/whatsnew.json`. Only logged-in users
+  see it, unless "What's New for Visitors" is ticked in Settings.
+* The font menu names the font that "Theme default" stands for.
+* **New users can be emailed their login details.** Creating a user now sends them
+  a link to the paging log, their username and a temporary password they must
+  change when they first log in, within 7 days. Needs the Email settings and Site URL; without
+  them, or with the box unticked, the admin sets a password as before.
+* Reader Health's recent incidents and notification deliveries now clear
+  themselves 14 days after an incident closes. Ongoing outages and unsent
+  notifications are kept. Any older history is removed on the first start.
+* **PagerMon says when a client is offline.** Clients check in every 5 minutes. After
+  two missed check-ins a banner appears above the message list, until the client is
+  back. Alerts can also go to Reader Health's email, Pushover, Telegram and Discord
+  destinations. Admin settings list the clients, and choose who sees the banner
+  (logged-in users by default). Update the server first, then each client.
+* **The client supports the RTL-SDR Blog V4L** (V4 Lite). Its RTL-SDR driver is now
+  osmocom v2.0.3, which also makes `rtl_fm` exit with an error, instead of
+  hanging, when the dongle fails or is unplugged.
+* The client logs the full `rtl_fm` and `multimon-ng` commands, with every flag,
+  at startup.
+
 # 2026.12.30
 
 * Fixed: in the message list, the agency sat about 9px lower than the alias and

@@ -6,9 +6,10 @@
           <% if(typeof version != 'undefined'){ %>
             <%=version%>
           <% } %></span>
-        <span class="pull-right text-muted"><a href="https://github.com/nakenyon/pagermon" rel="noreferrer" target="_blank"><i class="fa fa-2x fa-github" style=" vertical-align: middle;"></i> <span >GitHub</span></a></span>
+        <span class="pull-right text-muted"><% if (typeof whatsNew !== 'undefined') { %><a href="#" id="whats-new-link" style="margin-right: 15px;">What's new</a><% } %><a href="https://github.com/nakenyon/pagermon" rel="noreferrer" target="_blank"><i class="fa fa-2x fa-github" style=" vertical-align: middle;"></i> <span >GitHub</span></a></span>
     </div>
   </div>
 </footer>
+<% include ../../../_shared/partials/whatsnew.ejs %>
 </body>
 </html>

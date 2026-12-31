@@ -2,18 +2,14 @@
 FROM node:18-bookworm-slim
 
 # Debian's packaged librtlsdr is the old upstream driver and doesn't know about
-# RTL-SDR Blog dongles (V3/V4 - R820T2/R828D tuners): it can still open the
-# device and stream samples, but without the Blog-specific tuner init/gain
-# tables it silently produces signal too degraded to demodulate, with no
-# errors anywhere. Build osmocom/rtl-sdr from source instead - Blog V4
-# support (RTLSDRBlog/Blog V4 dongle-model detection, R828D tuner) landed in
-# commit 1261fbb and is included as of the v2.0.2 release tag. Pinned to
-# that exact commit rather than tracking master, since this fork's history
-# has diverged enough from upstream pagermon that we won't be rebasing to
-# pick up upstream rtl-sdr driver changes - if V4 support is ever dropped or
-# broken upstream, pinning is what protects us from silently building it.
-# See https://www.rtl-sdr.com/V4/
-ARG RTL_SDR_REF=d9a4082f00f2cdbdf454dad820c2607462d70aea
+# RTL-SDR Blog dongles (V4 - R828D tuner, V4L - R828S): it can still open the
+# device and stream samples, but without the Blog-specific tuner setup it
+# silently produces signal too degraded to demodulate, with no errors anywhere.
+# Build osmocom/rtl-sdr from source instead. Blog V4 support arrived in v2.0.2
+# and V4L ("V4 Lite") support in v2.0.3. Pinned to the exact commit of the
+# v2.0.3 tag rather than tracking master, so an upstream change can't silently
+# break a dongle. See https://www.rtl-sdr.com/V4/
+ARG RTL_SDR_REF=797f8143266d983c56d8f35d2d442527529dd8a5
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates build-essential cmake git libusb-1.0-0-dev pkg-config \
     multimon-ng \

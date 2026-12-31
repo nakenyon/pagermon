@@ -6,12 +6,14 @@
 </head>
 
 <script>window.pagermonConfig = { version: "<%= version %>" };</script>
+<script src="/javascripts/colours.js?v=<%= version %>"></script>
 <script src="/javascripts/admin/admin.main.js?v=<%= version %>"></script>
 
 <body id="admin-body">
   <% include global/menu.ejs %>
-  <div id="content" class="container" ng-cloak>
-    <ng-view></ng-view>
+  <div id="content" class="container admin-layout" ng-cloak>
+<% include ../../_shared/partials/adminnav.ejs %>
+    <div class="admin-main"><ng-view></ng-view></div>
   </div>
   
 <% include global/footer.ejs %>

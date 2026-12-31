@@ -1,0 +1,32 @@
+<%# Clients that have stopped checking in - see lib/clientstatus.js. Separate from the announcement banner. Fetched, not rendered, so that open pages stay current. %>
+<% if (typeof clientBanner !== 'undefined' && clientBanner) { %>
+  <div class="container-fluid" id="client-banner" style="display: none;" ng-non-bindable>
+    <div class="alert alert-warning" role="alert" style="text-align: center; font-size: 1.25em; margin-bottom: 10px;">
+      <i class="fa fa-exclamation-triangle"></i> <span></span>
+    </div>
+  </div>
+  <script>
+    (function () {
+      function two(n) { return (n < 10 ? '0' : '') + n; }
+      function when(seconds) {
+        var d = new Date(seconds * 1000);
+        var time = two(d.getHours()) + ':' + two(d.getMinutes());
+        if (d.toDateString() === new Date().toDateString()) return time;
+        return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + time;
+      }
+      function update() {
+        $.getJSON('/clientStatus', function (clients) {
+          var text = clients.length === 1
+            ? clients[0].name + ' has been offline since ' + when(clients[0].since) + '.'
+            : 'Offline: ' + clients.map(function (c) { return c.name + ' (since ' + when(c.since) + ')'; }).join(', ') + '.';
+          var box = $('#client-banner');
+          // Only touch it on a change, or screen readers repeat the alert.
+          if (clients.length && box.data('text') !== text) box.data('text', text).find('span').text(text + ' Pages may be missing.');
+          box.toggle(clients.length > 0);
+        });
+      }
+      update();
+      setInterval(update, 60000);
+    })();
+  </script>
+<% } %>

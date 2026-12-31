@@ -42,7 +42,7 @@ var EASOpts = nconf.get('EAS'); // Import EAS Config Object Ref Pull 435
 function destinationUri(value) {
   var base = String(value || '').replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(base)) throw new Error('hostname must start with http:// or https://');
-  return base + '/api/messages';
+  return base + '/api/';
 }
 
 function makeDestination(raw, index) {
@@ -51,7 +51,8 @@ function makeDestination(raw, index) {
   if (!targetHostname || !raw.apikey) throw new Error('destination ' + (index + 1) + ' requires hostname and apikey');
   return {
     name: raw.name || targetHostname,
-    uri: destinationUri(targetHostname),
+    uri: destinationUri(targetHostname) + 'messages',
+    heartbeatUri: destinationUri(targetHostname) + 'heartbeat',
     apikey: raw.apikey,
     identifier: raw.identifier || identifier
   };
@@ -211,8 +212,39 @@ rl.on('line', (line) => {
     console.log(colors.red(time+': ')+colors.grey(line));
   }
 }).on('close', () => {
+    // Without this the timer would keep a client with no radio running, and it
+    // would never be restarted.
+    clearTimeout(heartbeatTimer);
   console.log('Input died!');
 });
+
+// Check in with every server, so that it can report this client as offline when it
+// stops hearing from it. The first one waits, so that a client stuck restarting
+// (e.g. its dongle is unplugged) never gets far enough to look healthy. The
+// server's idea of the interval is in server/lib/clientstatus.js.
+var HEARTBEAT_DELAY = 30 * 1000;
+var HEARTBEAT_INTERVAL = 5 * 60 * 1000;
+var sendHeartbeats = function() {
+  heartbeatTimer = setTimeout(sendHeartbeats, HEARTBEAT_INTERVAL);
+  destinations.forEach(function (destination) {
+    rp({
+      method: 'POST',
+      uri: destination.heartbeatUri,
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'User-Agent': 'PagerMon reader.js', apikey: destination.apikey },
+      form: { identifier: destination.identifier || '' },
+      timeout: 30000
+    }).then(function () {
+      if (destination.heartbeatError) console.log(colors.yellow('Checking in with ' + destination.name + ' is working again'));
+      destination.heartbeatError = null;
+    }).catch(function (err) {
+      var reason = err.statusCode === 404 ? 'the server needs updating to support it' : err.statusCode ? 'HTTP ' + err.statusCode : err.message;
+      // Once per problem, not every five minutes.
+      if (destination.heartbeatError !== reason) console.log(colors.yellow('Could not check in with ' + destination.name + ': ' + reason));
+      destination.heartbeatError = reason;
+    });
+  });
+};
+var heartbeatTimer = setTimeout(sendHeartbeats, HEARTBEAT_DELAY);
 
 var sendPage = function(destination, message, retries) {
   // Do not mutate the decoded form shared by destinations: a destination may

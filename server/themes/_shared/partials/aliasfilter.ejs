@@ -1,0 +1,35 @@
+<%
+  // The alias filter beside the system selector, shared by every theme. Lets a
+  // viewer tick any number of aliases. The list is fetched the first time it is
+  // needed; see aliasFilter in messages.main.js.
+  //
+  // Clicks inside the menu stop there, so it stays open while ticking several.
+  // Bound through the aliasFilter object because each row is a child scope.
+  //
+  // The rows sit in a nested dropdown-menu so each theme's own menu colors apply.
+  // Ticks are real checkboxes, not Font Awesome icons: a kit may be missing, and
+  // an SVG kit swaps the <i> out, after which ng-class no longer reaches it.
+%>
+<style>
+  /* On a phone the button can sit too far right for its menu to fit, so hang the
+     menu from the left of the whole button row instead. */
+  @media (max-width: 767px) { .alias-filter-box { position: static !important; } }
+</style>
+<span class="dropdown alias-filter-box">
+  <button class="btn btn-default btn-sm dropdown-toggle" ng-class="{active: aliasFilterCount()}" type="button" data-toggle="dropdown" title="Filter by Alias" ng-click="openAliasFilter()">{{aliasFilterLabel()}} <span class="caret"></span></button>
+  <div class="dropdown-menu alias-filter" style="margin-top: 9px; padding: 8px; width: 300px; max-width: 90vw;" ng-click="$event.stopPropagation()">
+    <input type="text" class="form-control input-sm" placeholder="Find an alias" aria-label="Find an alias" ng-model="aliasFilter.search" ng-change="searchAliases()" autocomplete="off">
+    <ul class="dropdown-menu" style="display: block; position: static; float: none; width: 100%; max-height: 300px; overflow-y: auto; margin: 8px 0; padding: 0; border: 0; box-shadow: none;" ng-show="aliasFilter.shown.length">
+      <li ng-repeat="entry in aliasFilter.shown track by entry.key">
+        <a href="" role="checkbox" aria-checked="{{aliasSelected(entry)}}" ng-click="toggleAlias(entry)" style="white-space: normal; padding: 4px 8px;">
+          <input type="checkbox" ng-checked="aliasSelected(entry)" tabindex="-1" aria-hidden="true" style="pointer-events: none; margin: 0 6px 0 0; vertical-align: middle;">
+          {{entry.alias}} <small style="opacity: 0.75;">{{entry.detail}}</small></a>
+      </li>
+    </ul>
+    <div class="small" style="color: #767676; padding: 0 8px;" ng-if="aliasFilter.state == 'loading'">Loading…</div>
+    <div class="small" style="color: #767676; padding: 0 8px;" ng-if="aliasFilter.state == 'failed'">The aliases could not be loaded. Close this and open it again to retry.</div>
+    <div class="small" style="color: #767676; padding: 0 8px;" ng-if="aliasFilter.state == 'ready' && !aliasFilter.shown.length">No aliases found.</div>
+    <div class="small" style="color: #767676; padding: 0 8px;" ng-if="aliasFilter.more">{{aliasFilter.more}} more. Type to find them.</div>
+    <button type="button" class="btn btn-default btn-xs" ng-if="aliasFilterCount()" ng-click="clearAliases()" style="margin-top: 4px;">Show all aliases</button>
+  </div>
+</span>

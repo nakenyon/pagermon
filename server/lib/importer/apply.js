@@ -77,7 +77,11 @@ function applyUsers(trx, source, plan, summary) {
               email: sourceUser.email,
               role: sourceUser.role || 'user',
               status: sourceUser.status || 'disabled',
-              lastlogondate: null
+              lastlogondate: null,
+              mustchangepw: Number(sourceUser.mustchangepw) ? 1 : 0,
+              temppwexpires: sourceUser.temppwexpires || null,
+              appearance: sourceUser.appearance || null,
+              whatsnew: sourceUser.whatsnew || null
             });
           }).then(function () {
             return trx('users').where('username', sourceUser.username).first('id');

@@ -1,16 +1,17 @@
 // Per-visitor theme, font and text size.
 //
-// The choice lives in cookies rather than on the account: most installs let
-// people read messages without logging in, and a phone and a desktop often want
-// different fonts. The navbar's Appearance menu writes them (see
-// themes/_shared/partials/appearance.ejs). global:theme is the default for
-// anyone who has not chosen, and is read per request so changing it needs no
-// restart.
+// Logged in, the choice is saved on the account (users.appearance) and follows
+// the user to every browser. Logged out it lives in cookies, because most
+// installs let people read messages without an account. The navbar's Appearance
+// menu writes both (see themes/_shared/partials/appearance.ejs). global:theme is
+// the default for anyone who has not chosen, and is read per request so changing
+// it needs no restart.
 const fs = require('fs');
 const path = require('path');
 const cookie = require('cookie');
 const express = require('express');
 const nconf = require('nconf');
+const csrf = require('../middleware/csrf');
 
 const THEMES_DIR = path.join(__dirname, '..', 'themes');
 const THEME_COOKIE = 'pagermon_theme';
@@ -34,6 +35,14 @@ const fonts = [
     { id: 'jetbrains-mono', name: 'JetBrains Mono', mono: true }
 ];
 
+// What each theme's own CSS uses, for the font menu's label. Themes not listed
+// get Roboto from Bootswatch Paper.
+const themeFonts = { 'Compact Dark': 'IBM Plex Sans', Dracula: 'Hack' };
+
+function themeFont(theme) {
+    return themeFonts[theme] || 'Roboto';
+}
+
 // Point sizes for message text; everything else scales with it. The themes' own
 // size is 13px, just under 10pt, and is what "Default" leaves in place.
 const sizes = [8, 9, 10, 11, 12, 14, 16];
@@ -43,18 +52,57 @@ function defaultTheme() {
     return themes.includes(configured) ? configured : 'default';
 }
 
-// Cookies are visitor input and the theme becomes part of a file path, so only
-// ever return a name from the lists above. Parses the header itself because this
-// runs before cookie-parser, so that body-parser errors are themed too.
-function resolve(req) {
-    const cookies = cookie.parse(req.headers.cookie || '');
-    const chosen = themes.includes(cookies[THEME_COOKIE]) ? cookies[THEME_COOKIE] : null;
+// The choices are user input and the theme becomes part of a file path, so only
+// ever return values from the lists above. Null means "use the default".
+function clean(choice) {
+    const { theme, font, size } = choice || {};
     return {
-        theme: chosen || defaultTheme(),
-        chosenTheme: chosen,
+        theme: themes.includes(theme) ? theme : null,
+        font: fonts.some(f => f.id === font) ? font : null,
+        size: sizes.find(pt => String(pt) === String(size)) || null
+    };
+}
+
+// Parses the header itself because this runs before cookie-parser, so that
+// body-parser errors are themed too.
+function fromCookies(req) {
+    const cookies = cookie.parse(req.headers.cookie || '');
+    return clean({ theme: cookies[THEME_COOKIE], font: cookies[FONT_COOKIE], size: cookies[SIZE_COOKIE] });
+}
+
+// Null if the user has never chosen, or the column cannot be read.
+function fromUser(user) {
+    if (!user || !user.appearance) return null;
+    try {
+        return clean(JSON.parse(user.appearance));
+    } catch (err) {
+        return null;
+    }
+}
+
+// What to write to users.appearance.
+function serialize(choice) {
+    return JSON.stringify(clean(choice));
+}
+
+// Columns to update at login: the first time, an account takes on whatever the
+// browser was already using, so nobody has to choose again.
+function adopt(req, user) {
+    const choice = fromCookies(req);
+    if (user.appearance || !(choice.theme || choice.font || choice.size)) return {};
+    return { appearance: serialize(choice) };
+}
+
+function describe(choice, onAccount) {
+    const theme = choice.theme || defaultTheme();
+    return {
+        theme,
+        themeFont: themeFont(theme),
+        chosenTheme: choice.theme,
         defaultTheme: defaultTheme(),
-        font: fonts.find(f => f.id === cookies[FONT_COOKIE]) || null,
-        size: sizes.find(pt => String(pt) === cookies[SIZE_COOKIE]) || null,
+        font: fonts.find(f => f.id === choice.font) || null,
+        size: choice.size,
+        onAccount,
         themes,
         fonts,
         sizes
@@ -62,13 +110,23 @@ function resolve(req) {
 }
 
 function middleware(req, res, next) {
-    const appearance = resolve(req);
-    res.locals.appearance = appearance;
+    res.locals.appearance = describe(fromCookies(req), false);
     const render = res.render;
     res.render = function (view, ...args) {
-        const file = path.isAbsolute(view) ? view : path.join(THEMES_DIR, appearance.theme, 'views', view);
+        const file = path.isAbsolute(view) ? view : path.join(THEMES_DIR, res.locals.appearance.theme, 'views', view);
+        // The menu needs the token to save, and its cookie does not outlive the
+        // browser being closed, though the login does.
+        if (res.locals.appearance.onAccount) csrf.ensure(req, res);
         return render.call(this, file, ...args);
     };
+    next();
+}
+
+// Once the session has been read, the account's choice replaces the cookies'.
+function accountMiddleware(req, res, next) {
+    if (req.isAuthenticated() && req.user) {
+        res.locals.appearance = describe(fromUser(req.user) || fromCookies(req), true);
+    }
     next();
 }
 
@@ -90,4 +148,4 @@ function staticFiles(req, res, next) {
     statics[res.locals.appearance.theme](req, res, next);
 }
 
-module.exports = { themes, fonts, sizes, defaultTheme, resolve, middleware, staticFiles, THEMES_DIR };
+module.exports = { themes, fonts, sizes, defaultTheme, serialize, adopt, middleware, accountMiddleware, staticFiles, THEMES_DIR };

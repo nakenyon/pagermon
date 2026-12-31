@@ -1,4 +1,4 @@
-angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'ui.bootstrap', 'color.picker', 'ui.validate', 'textAngular', 'ngFileSaver', 'angular-sortable-view'])
+angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'ui.bootstrap', 'color.picker', 'ui.validate', 'textAngular', 'ngFileSaver', 'angular-sortable-view', 'colours'])
     // Service
     .factory('Api', ['$resource',
      function($resource) {
@@ -14,6 +14,7 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
           'post': { method:'POST', isArray: false }
         }),
         ReaderHealth: $resource('/admin/readerHealth'),
+        Clients: $resource('/admin/clients/:id', { id: '@id' }),
         ReaderHealthTest: $resource('/admin/readerHealth/test', null, { 'post': { method: 'POST' } }),
         MailTest: $resource('/admin/mailTest', null, {
           'post': { method:'POST', isArray: false }
@@ -55,6 +56,49 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
           'apply': { method:'POST', params: { action: 'apply' }, isArray: false }
         }),
       };
+    }])
+
+    // Sections of the settings page, in menu order. Each id matches a data-section
+    // in settings.html or readerHealth.html and the ?section= in the address.
+    .constant('SettingsSections', [
+      { id: 'general', name: 'General', icon: 'fa-cogs' },
+      { id: 'announcements', name: 'Announcements', icon: 'fa-bullhorn' },
+      { id: 'messages', name: 'Messages', icon: 'fa-inbox' },
+      { id: 'database', name: 'Database', icon: 'fa-database' },
+      { id: 'email', name: 'Email', icon: 'fa-envelope' },
+      { id: 'signin', name: 'Sign-in', icon: 'fa-lock' },
+      { id: 'keys', name: 'API keys', icon: 'fa-key' },
+      { id: 'clients', name: 'Clients', icon: 'fa-server' },
+      { id: 'health', name: 'Reader Health', icon: 'fa-heartbeat' },
+      { id: 'analytics', name: 'Analytics', icon: 'fa-line-chart fa-chart-line' },
+      { id: 'plugins', name: 'Plugins', icon: 'fa-plug' }
+    ])
+    .factory('settingsSection', ['$location', 'SettingsSections', function ($location, SettingsSections) {
+      // The section the address asks for, or the first one.
+      return function () {
+        var id = $location.search().section;
+        return SettingsSections.filter(function (s) { return s.id === id; })[0] || SettingsSections[0];
+      };
+    }])
+
+    .controller('AdminNavController', ['$scope', '$location', 'SettingsSections', 'settingsSection', function ($scope, $location, SettingsSections, settingsSection) {
+      $scope.pages = [
+        { id: 'aliases', name: 'Aliases', icon: 'fa-address-card' },
+        { id: 'users', name: 'Users', icon: 'fa-user' },
+        { id: 'systems', name: 'Systems', icon: 'fa-sitemap' },
+        { id: 'imports', name: 'Imports', icon: 'fa-download' }
+      ];
+      $scope.sections = SettingsSections;
+      function update() {
+        $scope.open = false;
+        $scope.page = $location.path().split('/')[1] || '';
+        $scope.section = settingsSection().id;
+        var here = $scope.pages.filter(function (p) { return p.id === $scope.page; })[0];
+        $scope.current = $scope.page === 'settings' ? 'Settings: ' + settingsSection().name : here && here.name;
+      }
+      $scope.$on('$routeChangeSuccess', update);
+      $scope.$on('$routeUpdate', update);
+      update();
     }])
 
     // Paging systems. Modelled on UserController/UserDetailController, which is
@@ -595,9 +639,16 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
       };
     }])
 
-    .controller('UserDetailController', ['$scope', '$routeParams', 'Api', '$uibModal', '$filter', '$location', '$timeout', function ($scope, $routeParams, Api, $uibModal, $filter, $location, $timeout) {
+    .controller('UserDetailController', ['$scope', '$rootScope', '$routeParams', 'Api', '$uibModal', '$filter', '$location', '$timeout', function ($scope, $rootScope, $routeParams, Api, $uibModal, $filter, $location, $timeout) {
       $scope.page = 'userDetail';
       $scope.alertMessage = {};
+
+      // True when saving will email a temporary password instead of using one typed
+      // here. A disabled account could not use it, so that needs a password.
+      $scope.inviting = function () {
+        var user = $scope.user || {};
+        return !!($scope.isNew && user.canInvite && user.invite && user.status === 'active');
+      };
 
       // controls the form validation on the username field
       $scope.checkUsername = function() {
@@ -673,7 +724,9 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
           } else {
             id = "new";
           }
-          Api.UserDetail.save({ id: id }, $scope.user).$promise.then(function (response) {
+          var inviting = $scope.inviting();
+          var payload = angular.extend({}, $scope.user, { invite: inviting });
+          Api.UserDetail.save({ id: id }, payload).$promise.then(function (response) {
             console.log(response);
             if (response.status == 'ok') {
               $scope.alertMessage.text = 'User saved!';
@@ -682,6 +735,7 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
               $timeout(function () { $scope.alertMessage.show = false; }, 3000);
               $scope.loading = false;
               if ($scope.isNew) {
+                $rootScope.invitedEmail = inviting ? payload.email : null;
                 $location.url('/users/' + response.id);
               }
             } else {
@@ -845,11 +899,19 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
           $scope.user.originalEmail = results.email;
           $scope.isNew = false;
           $scope.user.lastlogondate = new Date(results.lastlogondate).toLocaleString()
+          // Handed over by the "new user" page, which this one replaced.
+          if ($rootScope.invitedEmail) {
+            $scope.alertMessage.text = 'User created. Login details sent to ' + $rootScope.invitedEmail + '.';
+            $rootScope.invitedEmail = null;
+            $scope.alertMessage.type = 'alert-success';
+            $scope.alertMessage.show = true;
+          }
           console.log(results)
         } else {
           $scope.user.username = $routeParams.username || '';
           $scope.user.originalUsername = $routeParams.username || '';
           $scope.isNew = true;
+          $scope.user.invite = results.canInvite === true;
           console.log(results);
         }
       });
@@ -1204,7 +1266,49 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
     }])
  
     // needs cleanup
-    .controller('SettingsController', ['$scope', '$routeParams', 'Api', 'uuid', '$uibModal', '$filter', '$timeout', '$sanitize', function ($scope, $routeParams, Api, uuid, $uibModal, $filter, $timeout, $sanitize) {
+    .controller('SettingsController', ['$scope', '$routeParams', 'Api', 'uuid', '$uibModal', '$filter', '$timeout', '$sanitize', '$location', '$window', 'settingsSection', 'SettingsSections', function ($scope, $routeParams, Api, uuid, $uibModal, $filter, $timeout, $sanitize, $location, $window, settingsSection, SettingsSections) {
+      $scope.version = encodeURIComponent(($window.pagermonConfig || {}).version || 'dev');
+      // One section shows at a time, but they are all one form: changing section
+      // keeps unsaved edits and Save saves everything.
+      $scope.section = settingsSection().id;
+      $scope.$on('$routeUpdate', function () {
+        $scope.section = settingsSection().id;
+        $window.scrollTo(0, 0);
+      });
+
+      // Moving around is now one click, so say when edits would be lost.
+      var saved = null;
+      function markSaved() { $timeout(function () { saved = angular.toJson($scope.settings); }); }
+      $scope.$watch(function () { return saved !== null && angular.toJson($scope.settings) !== saved; }, function (unsaved) {
+        $scope.unsaved = unsaved;
+      });
+      $scope.$on('$locationChangeStart', function (event) {
+        if ($location.path() !== '/settings' && $scope.unsaved && !$window.confirm('You have unsaved settings. Leave without saving?')) event.preventDefault();
+      });
+      function beforeUnload(event) {
+        if (!$scope.unsaved) return;
+        event.preventDefault();
+        event.returnValue = '';
+      }
+      $window.addEventListener('beforeunload', beforeUnload);
+      $scope.$on('$destroy', function () { $window.removeEventListener('beforeunload', beforeUnload); });
+
+      // The browser cannot point at a field in a hidden section, and would refuse
+      // to save without saying why. Open that section, then let it point.
+      function showInvalid() {
+        var field = $window.document.querySelector('#settings-form input:invalid, #settings-form select:invalid, #settings-form textarea:invalid');
+        if (!field) return false;
+        var id = angular.element(field).closest('[data-section]').attr('data-section');
+        var name = SettingsSections.filter(function (s) { return s.id === id; })[0].name;
+        $location.search('section', id);
+        $scope.alertMessage.text = 'Not saved: check the highlighted field under ' + name + '.';
+        $scope.alertMessage.type = 'alert-danger';
+        $scope.alertMessage.show = true;
+        $timeout(function () { $scope.alertMessage.show = false; }, 5000);
+        $timeout(function () { field.reportValidity(); }, 100);
+        return true;
+      }
+
       // Populates the per-key System select. Keys are matched to systems by
       // name rather than id, so a config survives being moved between installs.
       $scope.systems = [];
@@ -1239,6 +1343,7 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
         setupHealth();
         $scope.plugins = results.plugins;
         $scope.themes = results.themes;
+        markSaved();
       });
 
 
@@ -1254,7 +1359,22 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
           }
         });
         h.monitors = h.monitors.filter(function(m) { return keys.some(function(k) { return k.id === m.keyId; }); });
+        h.clientDestinationIds = h.clientDestinationIds || [];
+        $scope.settings.global.clientBanner = $scope.settings.global.clientBanner || 'users';
       }
+      // These save straight away rather than with the settings form.
+      $scope.clientView = { list: [], error: '' };
+      function clientFail() { $scope.clientView.error = 'Could not load or change clients. Reload the page and try again.'; }
+      $scope.clientRefresh = function() {
+        Api.Clients.query(function(list) { $scope.clientView.error = ''; $scope.clientView.list = list; }, clientFail);
+      };
+      $scope.clientSave = function(client, changes) {
+        Api.Clients.save(angular.extend({ id: client.id }, changes), $scope.clientRefresh, clientFail);
+      };
+      $scope.clientRemove = function(client) {
+        Api.Clients.remove({ id: client.id }, $scope.clientRefresh, clientFail);
+      };
+      $scope.clientRefresh();
       $scope.healthKeyName = function(id) {
         var key = $scope.settings.auth.keys.filter(function(k) { return k.id === id; })[0];
         return key ? key.name : 'Deleted key';
@@ -1285,6 +1405,7 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
         var h = $scope.settings.readerHealth;
         h.destinations = h.destinations.filter(function(d) { return d.id !== destination.id; });
         h.monitors.forEach(function(m) { m.destinationIds = m.destinationIds.filter(function(id) { return id !== destination.id; }); });
+        h.clientDestinationIds = h.clientDestinationIds.filter(function(id) { return id !== destination.id; });
       };
       $scope.healthTest = function(destination) {
         $scope.healthView.testing = true;
@@ -1318,6 +1439,7 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
       };
 
       $scope.settingsSubmit = function() {
+        if (showInvalid()) return;
         setupHealth();
         $scope.loading = true;
         Api.Settings.save(null, $scope.settings).$promise.then(function (response) {
@@ -1325,6 +1447,7 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
           if (response.status == 'ok') {
             if (response.settings) $scope.settings = response.settings;
             setupHealth();
+            markSaved();
             $scope.healthRefresh();
             $scope.alertMessage.text = 'Settings saved!';
             $scope.alertMessage.type = 'alert-success';
@@ -1644,7 +1767,8 @@ angular.module('app', ['ngRoute', 'ngResource', 'ngSanitize', 'angular-uuid', 'u
         })
         .when('/settings', {
           templateUrl: '/templates/admin/settings.html' + v,
-          controller: 'SettingsController'
+          controller: 'SettingsController',
+          reloadOnSearch: false
         })
         .when('/aliases/:id', {
           templateUrl: '/templates/admin/aliasDetails.html' + v,

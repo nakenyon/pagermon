@@ -52,16 +52,16 @@ describe('Log redaction', function () {
         it('leaves look-alike settings that are not credentials alone', function () {
             const out = redact.object({
                 keyId: 'b08903e1', passwordReset: true, minPasswordLength: 10, siteUrl: 'https://x.example',
-                system: 'Dauphin', password: '', auth: { keys: [{ name: 'CUMB', key: 'abcdef123456', id: 'u-1' }] }
+                system: 'South', password: '', auth: { keys: [{ name: 'EAST', key: 'abcdef123456', id: 'u-1' }] }
             });
             assert.equal(out.keyId, 'b08903e1');
             assert.equal(out.passwordReset, true);
             assert.equal(out.minPasswordLength, 10);
             assert.equal(out.siteUrl, 'https://x.example');
-            assert.equal(out.system, 'Dauphin');
+            assert.equal(out.system, 'South');
             assert.equal(out.password, '');
             assert.equal(out.auth.keys[0].key, M);
-            assert.equal(out.auth.keys[0].name, 'CUMB');
+            assert.equal(out.auth.keys[0].name, 'EAST');
         });
 
         it('passes non-objects through and survives cycles', function () {

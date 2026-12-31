@@ -28,10 +28,14 @@ connection settings below are applied over it from the environment on every boot
 ### Running in Docker
 
 The client image builds `rtl_fm` and `multimon-ng` from source (not the
-Debian-packaged `rtl-sdr`, which doesn't include RTL-SDR Blog V3/V4 dongle
+Debian-packaged `rtl-sdr`, which doesn't include RTL-SDR Blog V4/V4L dongle
 support) and drives them entirely through environment variables - no config
 file editing needed for the radio side. See `docker-compose.yml` for a
 working example.
+
+The client checks in with each server every 5 minutes, so that PagerMon can say when it
+is offline. This needs no configuration, but clients that share an API key need different
+identifiers.
 
 **PagerMon connection**
 
@@ -52,17 +56,17 @@ Add a `destinations` array to the client `/data/config.json`:
 
 ```json
 {
-  "identifier": "DAUPHIN RTL",
+  "identifier": "SOUTH RTL",
   "destinations": [
     {
-      "name": "existing Dauphin",
-      "hostname": "https://dauphin.example.net",
+      "name": "existing South",
+      "hostname": "https://south.example.net",
       "apikey": "old-instance-reader-key"
     },
     {
-      "name": "consolidated Dauphin",
+      "name": "consolidated South",
       "hostname": "https://paging.example.net",
-      "apikey": "new-instance-key-assigned-to-Dauphin"
+      "apikey": "new-instance-key-assigned-to-South"
     }
   ]
 }
@@ -87,7 +91,7 @@ one; add `_2`, `_3`, and so on for additional targets:
 PAGERMON_SERVER=https://old.example.net
 PAGERMON_API_KEY=old-key
 PAGERMON_SERVER_2=https://new.example.net
-PAGERMON_API_KEY_2=new-key-assigned-to-Dauphin
+PAGERMON_API_KEY_2=new-key-assigned-to-South
 ```
 
 `PAGERMON_IDENTIFIER_2` optionally overrides the shared identifier for one
@@ -172,13 +176,13 @@ Warringah - UNID,1370%,words,darkgreen,RFS,description or something that isnt im
 ## Contributing
 
 Contributors should submit a pull request against `main`. See the
-[root README](../README.md#contributing).
+[development guide](../server/docs/development.md#making-changes).
 
 ## Versioning
 
 This fork uses CalVer, tagged `vYYYY.M.D` — see the
 [tags on this repository](https://github.com/nakenyon/pagermon/tags) and the
-[root README](../README.md#versioning) for the release process.
+[development guide](../server/docs/development.md#releasing) for the release process.
 
 ## Authors
 

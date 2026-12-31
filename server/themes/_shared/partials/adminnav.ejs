@@ -1,0 +1,51 @@
+<%
+  // The menu down the left of every admin page. The settings sections come from
+  // SettingsSections in admin.main.js. Colours are taken from the theme's own text,
+  // so it needs nothing in the theme stylesheets.
+%>
+<style>
+  .admin-layout { width: auto; max-width: 1400px; }
+  .admin-nav { padding-top: 30px; }
+  .admin-nav ul { list-style: none; margin: 0 0 15px; padding: 0; }
+  .admin-nav-group { padding: 0 12px 5px; font-size: 12px; opacity: .75; }
+  .admin-nav li a { display: block; padding: 7px 12px; border-left: 3px solid transparent; border-radius: 0 3px 3px 0; color: inherit; text-decoration: none; }
+  .admin-nav li a:hover, .admin-nav li a:focus { background-color: rgba(128, 128, 128, .15); }
+  .admin-nav li.active a { background-color: rgba(128, 128, 128, .22); border-left-color: currentColor; font-weight: bold; }
+  .admin-nav .fa { margin-right: 6px; }
+  .admin-nav-toggle { width: 100%; text-align: left; }
+  .admin-nav-toggle .caret { float: right; margin-top: 8px; }
+  @media (min-width: 992px) {
+    .admin-layout { display: flex; align-items: flex-start; }
+    .admin-nav { flex: 0 0 210px; margin-right: 25px; position: sticky; top: 50px; max-height: calc(100vh - 50px); overflow-y: auto; }
+    .admin-main { flex: 1 1 0; min-width: 0; }
+    .admin-nav-toggle { display: none; }
+  }
+  @media (max-width: 991px) {
+    .admin-nav-list { display: none; padding-top: 12px; }
+    .admin-nav-list.open { display: block; }
+  }
+  /* The themes shrink column padding on phones, so rows must not reach past it. */
+  @media (max-width: 767px) {
+    .settings-page, .settings-page .row, .settings-page .form-group { margin-left: 0; margin-right: 0; }
+  }
+  /* The Save bar needs a solid background; pass the page's down to it. :where()
+     keeps this weaker than the themes that colour #wrap themselves. */
+  :where(#wrap), .admin-layout, .admin-main, .admin-main > ng-view, .settings-page, .settings-page > div, .settings-page form, .settings-save { background-color: inherit; }
+  .settings-save { position: sticky; bottom: 0; z-index: 5; margin-top: 20px; padding: 12px 0; border-top: 1px solid rgba(128, 128, 128, .4); }
+  .settings-save span { margin-left: 12px; }
+</style>
+<nav class="admin-nav" aria-label="Admin" ng-controller="AdminNavController">
+  <button type="button" class="btn btn-default admin-nav-toggle" ng-click="open = !open" aria-expanded="{{!!open}}" aria-controls="admin-nav-list">
+    <span class="fa fa-fw fa-bars"></span> {{current || 'Admin menu'}} <span class="caret"></span>
+  </button>
+  <div id="admin-nav-list" class="admin-nav-list" ng-class="{ open: open }">
+    <div class="admin-nav-group">Manage</div>
+    <ul>
+      <li ng-repeat="p in pages" ng-class="{ active: page === p.id }"><a ng-href="/admin/{{p.id}}" aria-current="{{page === p.id ? 'page' : 'false'}}"><span class="fa fa-fw {{p.icon}}"></span> {{p.name}}</a></li>
+    </ul>
+    <div class="admin-nav-group">Settings</div>
+    <ul>
+      <li ng-repeat="s in sections" ng-class="{ active: page === 'settings' && section === s.id }"><a ng-href="/admin/settings?section={{s.id}}" aria-current="{{page === 'settings' && section === s.id ? 'page' : 'false'}}"><span class="fa fa-fw {{s.icon}}"></span> {{s.name}}</a></li>
+    </ul>
+  </div>
+</nav>

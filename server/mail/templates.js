@@ -177,7 +177,57 @@ function emailChangeNotice(user, newEmail, monitorName) {
     return { subject: subject, text: text, html: html };
 }
 
+// Sent to a user an admin has just created. The only place the temporary password
+// ever appears - see lib/invite.js.
+function newAccount(user, password, siteLink, loginLink, ttlDays, monitorName) {
+    var subject = monitorName + ' - your new account';
+    var text =
+        greeting(user) +
+        '\n\nAn account has been created for you on ' +
+        monitorName +
+        '.\n\nPaging log: ' +
+        siteLink +
+        '\nLog in: ' +
+        loginLink +
+        '\n\nUsername: ' +
+        user.username +
+        '\nTemporary password: ' +
+        password +
+        '\n\nYou will be asked to choose your own password when you first log in. ' +
+        'The temporary password expires in ' +
+        ttlDays +
+        ' days.\n';
+
+    var html = layout(
+        '<p>' +
+            escapeHtml(greeting(user)) +
+            '</p><p>An account has been created for you on ' +
+            escapeHtml(monitorName) +
+            '.</p><p>Username: <strong>' +
+            escapeHtml(user.username) +
+            '</strong><br>Temporary password: <strong style="font-family:Consolas,Menlo,monospace">' +
+            escapeHtml(password) +
+            '</strong></p><p><a href="' +
+            escapeHtml(loginLink) +
+            '" style="display:inline-block;padding:10px 18px;background:#337ab7;color:#fff;' +
+            'text-decoration:none;border-radius:3px">Log in</a></p>' +
+            '<p>You will be asked to choose your own password when you first log in. ' +
+            'The temporary password expires in ' +
+            escapeHtml(ttlDays) +
+            ' days.</p>' +
+            '<p style="font-size:13px;color:#555">The paging log is at:<br><a href="' +
+            escapeHtml(siteLink) +
+            '">' +
+            escapeHtml(siteLink) +
+            '</a></p>',
+        monitorName
+    );
+
+    return { subject: subject, text: text, html: html };
+}
+
 module.exports = {
+    newAccount: newAccount,
     passwordReset: passwordReset,
     passwordChanged: passwordChanged,
     verifyEmail: verifyEmail,

@@ -13,7 +13,12 @@ async function schedule(conf) {
     const health = require('../lib/readerhealth').instance();
     await health.sync();
     const CronJob = require('cron').CronJob;
-    const job = new CronJob('0 * * * * *', () => health.tick(), null, true);
+    const clients = require('../lib/clientstatus').instance();
+    // Clients first, so that tick() sends their alerts straight away.
+    const job = new CronJob('0 * * * * *', () => clients.check().then(() => health.tick()), null, true);
+    // History cleanup: hourly, and once now so an upgrade clears any backlog.
+    new CronJob('0 40 * * * *', () => health.purge(), null, true);
+    health.purge();
     health.tick(); // Delivery may be slow; do not delay scheduling future checks.
     logger.main.info('Reader health: minute checker scheduled (per-key opt-in)');
     return job;

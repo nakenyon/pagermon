@@ -56,7 +56,7 @@
               <span style="font-family: monospace;"><strong>{{system.label}}</strong></span>
             </td>
             <td class="shrink" style="text-align: center;">
-              <span class="label" style="background-color: {{system.color || 'grey'}};">{{system.color || 'grey'}}</span>
+              <span class="label" style="background-color: {{system.color || 'grey'}}; color: {{system.color || 'grey' | textOver}};">{{system.color || 'grey'}}</span>
             </td>
             <td class="shrink" style="text-align: center;">
               <i class="fa" ng-class="system.enabled == 1 ? 'fa-check' : 'fa-times'"></i>

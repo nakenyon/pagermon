@@ -28,6 +28,8 @@ router.use(bodyParser.urlencoded({     // to support URL-encoded bodies
 const passport = require('../auth/local');
 var authHelper = require('../middleware/authhelper')
 var passwordpolicy = require('../lib/passwordpolicy')
+var invite = require('../lib/invite')
+var mailer = require('../mail/mailer')
 // Shared with the mysql alias-refresh cron in app.js. It used to be duplicated
 // in both, and the system predicate it now carries has to be in both.
 var refreshAliasIds = require('../lib/aliasrefresh')
@@ -102,6 +104,14 @@ function newInitData() {
   };
 }
 
+// Parses an `alias` query parameter - comma-separated alias ids. Absent means no
+// filter. Something given that holds no id matches nothing, rather than quietly
+// showing every message to someone who asked for a few.
+function parseAliasFilter(value) {
+  if (value == null || value === '') return null;
+  return _.uniq(systems.parseFilter(value) || []);
+}
+
 // auth variables
 var HideCapcode = nconf.get('messages:HideCapcode');
 var apiSecurity = nconf.get('messages:apiSecurity');
@@ -123,6 +133,7 @@ router.route('/messages')
     var initData = newInitData();
     // null means "no filter", not "match nothing" - see lib/systems.parseFilter.
     var systemFilter = systems.parseFilter(req.query.system);
+    var aliasFilter = parseAliasFilter(req.query.alias);
 
     if (typeof req.query.page !== 'undefined') {
       var page = parseInt(req.query.page, 10);
@@ -161,6 +172,7 @@ router.route('/messages')
       // pageCount describes a different result set than the one returned.
       .modify(function (queryBuilder) {
         if (systemFilter) queryBuilder.whereIn('messages.system_id', systemFilter);
+        if (aliasFilter) queryBuilder.whereIn('messages.alias_id', aliasFilter);
       })
       .count('* as msgcount')
       .then(function (initcount) {
@@ -205,6 +217,7 @@ router.route('/messages')
               }
               queryBuilder.leftJoin('systems', 'systems.id', '=', 'messages.system_id')
               if (systemFilter) queryBuilder.whereIn('messages.system_id', systemFilter);
+              if (aliasFilter) queryBuilder.whereIn('messages.alias_id', aliasFilter);
             })
             .orderBy('messages.timestamp', 'desc')
             .limit(initData.limit)
@@ -562,6 +575,20 @@ router.route('/messages')
   });
 
 
+// Clients check in here every few minutes - see lib/clientstatus.js.
+router.route('/heartbeat').post(authHelper.isAdmin, async function (req, res) {
+  // Only an API key says which client this is; a browser session does not.
+  if (!req.readerKeyId) return res.status(400).json({ status: 'failed', error: 'An API key is required' });
+  try {
+    await req.app.locals.databaseReady;
+    await require('../lib/clientstatus').instance().record(req.readerKeyId, req.body.identifier);
+    res.status(200).json({ status: 'ok' });
+  } catch (err) {
+    logger.main.error('Could not record client check-in: ' + err);
+    res.status(500).json({ status: 'failed', error: 'Could not record check-in' });
+  }
+});
+
 router.route('/messages/:id')
   .get(authHelper.isLoggedInMessages, function (req, res, next) {
     nconf.load();
@@ -629,7 +656,7 @@ router.route('/messageSearch')
     var query;
     var agency;
     var address;
-    var alias;
+    var aliasFilter = parseAliasFilter(req.query.alias);
     // dodgy handling for unexpected results
     if (typeof req.query.q !== 'undefined') {
       query = req.query.q;
@@ -640,9 +667,6 @@ router.route('/messageSearch')
     if (typeof req.query.address !== 'undefined') {
       address = req.query.address;
     } else { address = ''; }
-    if (typeof req.query.alias !== 'undefined') {
-      alias = req.query.alias;
-    } else { alias = ''; }
 
     // set select commands based on query type
 
@@ -689,14 +713,13 @@ router.route('/messageSearch')
             qb.whereIn('messages.alias_id', function (qb2) {
               qb2.select('id').from('capcodes').where('agency', agency).where('ignore', 0);
           })
-          if (alias != '')
-            qb.where('messages.alias_id',alias);
         }
         // Outside the branches above, so it applies to the full-text search and
         // the structured search alike. On sqlite the FTS branch already joins
         // messages, so this filters correctly after MATCH narrows the set -
         // no change to the virtual table is needed.
         if (systemFilter) qb.whereIn('messages.system_id', systemFilter);
+        if (aliasFilter) qb.whereIn('messages.alias_id', aliasFilter);
       }).orderBy('messages.timestamp', 'desc')
       .then((rows) => {
         if (rows) {
@@ -864,6 +887,25 @@ router.route('/capcodes')
     } else {
       res.status(500).json({ message: 'Error - address or alias missing' });
     }
+  });
+
+// The aliases a viewer can filter the message list by. Guarded like the message
+// list itself, since /api/capcodes is for admins. Leaves the address out: it is
+// the capcode, which HideCapcode may be keeping from this viewer.
+router.route('/aliases')
+  .get(authHelper.isLoggedInMessages, function (req, res, next) {
+    db.from('capcodes')
+      .select('capcodes.id', 'capcodes.alias', 'capcodes.agency', 'capcodes.system_id',
+        'systems.name as system_name', 'systems.label as system_label')
+      .leftJoin('systems', 'systems.id', '=', 'capcodes.system_id')
+      .where(function () { this.where('capcodes.ignore', 0).orWhereNull('capcodes.ignore') })
+      .then((rows) => {
+        res.status(200).json(rows);
+      })
+      .catch((err) => {
+        logger.main.error(err);
+        return next(err);
+      })
   });
 
 // Paging systems.
@@ -1680,6 +1722,20 @@ router.route('/capcodeImport')
       })
   });
 
+// Shared by POST /user and POST /user/new when the body has invite: true. Any
+// password in the body is ignored: the generated one is what gets emailed.
+function inviteUser(req, res) {
+  return invite.create(db, nconf, req.body)
+    .then((result) => {
+      if (!result.ok) return res.status(result.status).send({ 'status': 'error', 'error': result.error });
+      res.status(200).send({ 'status': 'ok', 'id': result.id, 'invited': true });
+    })
+    .catch((err) => {
+      logger.main.error(err);
+      res.status(500).send({ 'status': 'error', 'error': 'Failed to create user' });
+    });
+}
+
 router.route('/user')
   .get(authHelper.isAdmin, function (req, res, next) {
     db.from('users')
@@ -1693,6 +1749,7 @@ router.route('/user')
       })
   }) 
   .post(authHelper.isAdmin, function (req, res, next) {
+    if (req.body.invite === true) return inviteUser(req, res);
     if (req.body.username && req.body.email && req.body.givenname && req.body.password && req.body.status && req.body.role) {
       var username = req.body.username
       var email = req.body.email
@@ -1811,6 +1868,8 @@ router.route('/user/:id')
       "status": "active"
     };
     if (id == 'new') {
+      // Tells the form whether it can offer to email the login details.
+      defaults.canInvite = mailer.isConfigured(nconf);
       res.status(200).json(defaults);
     } else {
       db.from('users')
@@ -1844,6 +1903,8 @@ router.route('/user/:id')
           logger.main.error(err);
           res.status(500).send(err);
         })
+    } else if (id == 'new' && req.body.invite === true) {
+      return inviteUser(req, res);
     } else {
       if (req.body.username && req.body.email && req.body.givenname) {
         var password = req.body.newpassword || req.body.password||  null;
@@ -1892,6 +1953,9 @@ router.route('/user/:id')
                 // sessions the same way a self-service reset does - see
                 // middleware/sessionversion.js.
                 userobj.pwchangedat = Math.floor(Date.now() / 1000)
+                // If the user has yet to replace a temporary password, this is
+                // their new one, so its time starts again. Ignored otherwise.
+                userobj.temppwexpires = invite.expiry()
                 if (id == null) {
                   userobj.lastlogondate = null
                   queryBuilder.insert(userobj)

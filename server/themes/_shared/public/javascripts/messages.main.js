@@ -16,7 +16,7 @@
   // A theme can set its own timestamp format; all of them currently show seconds.
   var timeFormat = config.timeFormat || 'HH:mm:ss';
 
-  var app = angular.module('app', ['ngRoute', 'ngResource', 'ngCookies', 'angular-highlight', 'ui.bootstrap'])
+  var app = angular.module('app', ['ngRoute', 'ngResource', 'ngCookies', 'angular-highlight', 'ui.bootstrap', 'colours'])
 
     .factory('socket', function ($rootScope) {
 
@@ -89,7 +89,8 @@
           NewMessage: $resource('/api/messages/:id', { id: '@id' }),
           MessageSearch: $resource('/api/messageSearch/'),
           Agencies: $resource('/api/capcodes/agency'),
-          Systems: $resource('/api/systems')
+          Systems: $resource('/api/systems'),
+          Aliases: $resource('/api/aliases')
         };
       }])
 
@@ -109,7 +110,7 @@
 
     // Controller
     // TODO: optimise this whole section
-    .controller('MessageController', ['$scope', '$routeParams', 'Api', 'socket', 'adminSocket', '$cookies', '$location', '$window', function ($scope, $routeParams, Api, socket, adminSocket, $cookies, $location, $window) {
+    .controller('MessageController', ['$scope', '$routeParams', 'Api', 'socket', 'adminSocket', '$cookies', '$location', '$window', '$route', function ($scope, $routeParams, Api, socket, adminSocket, $cookies, $location, $window, $route) {
       // Was rendered by EJS directly into the scope. Note $scope.user is the
       // *string* the server rendered, which is "false" when logged out - and a
       // non-empty string is truthy, so `ng-if="user"` is true either way. That
@@ -203,6 +204,141 @@
         return names.length === 1 ? names[0] : names.length + ' systems';
       };
 
+      // Alias selection.
+      //
+      // Unlike the system selection this lives only in the address, never in a
+      // cookie: a filtered view can be bookmarked or linked to, and opening the
+      // page afresh never hides pages because of a choice made last week.
+      var MAX_SHOWN = 100;
+      $scope.aliasFilter = { selected: {}, entries: [], shown: [], more: 0, search: '', state: '' };
+      String($routeParams.alias || '').split(',').forEach(function (id) {
+        if (/^\d+$/.test(id)) $scope.aliasFilter.selected[id] = true;
+      });
+
+      $scope.selectedAliasIds = function () {
+        return Object.keys($scope.aliasFilter.selected).join(',');
+      };
+
+      $scope.aliasSelected = function (entry) {
+        return entry.ids.some(function (id) { return $scope.aliasFilter.selected[id]; });
+      };
+
+      // One entry per alias as a viewer sees it. Several capcodes can carry the
+      // same alias and agency, and would otherwise be identical rows.
+      function groupAliases(rows) {
+        var systemNames = {};
+        rows.forEach(function (row) { systemNames[row.system_id] = row.system_label || row.system_name; });
+        var manySystems = Object.keys(systemNames).length > 1;
+        var byKey = {};
+        var entries = [];
+        rows.forEach(function (row) {
+          var key = JSON.stringify([row.system_id, row.agency, row.alias]);
+          if (!byKey[key]) {
+            var detail = [row.agency, manySystems ? systemNames[row.system_id] : ''].filter(Boolean).join(' · ');
+            byKey[key] = {
+              key: key, alias: row.alias, detail: detail, system_id: row.system_id, ids: [],
+              text: (row.alias + ' ' + detail).toLowerCase()
+            };
+            entries.push(byKey[key]);
+          }
+          byKey[key].ids.push(row.id);
+        });
+        return entries;
+      }
+
+      function loadAliases() {
+        if ($scope.aliasFilter.state === 'loading' || $scope.aliasFilter.state === 'ready') return;
+        $scope.aliasFilter.state = 'loading';
+        Api.Aliases.query().$promise.then(function (rows) {
+          $scope.aliasFilter.entries = groupAliases(rows);
+          $scope.aliasFilter.state = 'ready';
+          sortAliases();
+        }, function () {
+          $scope.aliasFilter.state = 'failed';
+        });
+      }
+
+      // Ticked aliases first. Done on opening rather than on each click, so rows
+      // do not move under the pointer.
+      function sortAliases() {
+        var ticked = $scope.aliasFilter.entries.filter($scope.aliasSelected);
+        var rest = $scope.aliasFilter.entries.filter(function (e) { return !$scope.aliasSelected(e); });
+        $scope.aliasFilter.entries = ticked.concat(rest.sort(function (a, b) {
+          return a.text < b.text ? -1 : (a.text > b.text ? 1 : 0);
+        }));
+        $scope.searchAliases();
+      }
+
+      $scope.searchAliases = function () {
+        var words = $scope.aliasFilter.search.toLowerCase().split(/\s+/).filter(Boolean);
+        var anySystem = selectedSystemIds() === '';
+        var found = $scope.aliasFilter.entries.filter(function (entry) {
+          // Only the systems being shown, but never hide a ticked alias.
+          if (!anySystem && !$scope.systemFilter.selected[entry.system_id] && !$scope.aliasSelected(entry)) return false;
+          return words.every(function (word) { return entry.text.indexOf(word) !== -1; });
+        });
+        $scope.aliasFilter.shown = found.slice(0, MAX_SHOWN);
+        $scope.aliasFilter.more = found.length - $scope.aliasFilter.shown.length;
+      };
+
+      $scope.openAliasFilter = function () {
+        $scope.aliasFilter.search = '';
+        sortAliases();
+        loadAliases();
+      };
+
+      $scope.toggleAlias = function (entry) {
+        var on = !$scope.aliasSelected(entry);
+        entry.ids.forEach(function (id) {
+          if (on) $scope.aliasFilter.selected[id] = true;
+          else delete $scope.aliasFilter.selected[id];
+        });
+        $scope.updateData(1);
+      };
+
+      $scope.clearAliases = function () {
+        $scope.aliasFilter.selected = {};
+        $scope.updateData(1);
+      };
+
+      function tickedAliases() {
+        return $scope.aliasFilter.entries.filter($scope.aliasSelected);
+      }
+
+      $scope.aliasFilterCount = function () {
+        return tickedAliases().length || Object.keys($scope.aliasFilter.selected).length;
+      };
+
+      $scope.aliasFilterLabel = function () {
+        var count = $scope.aliasFilterCount();
+        if (!count) return 'All aliases';
+        var ticked = tickedAliases();
+        if (count === 1) return ticked.length ? ticked[0].alias : '1 alias';
+        return count + ' aliases';
+      };
+
+      // What the "Filter:" button above the messages says.
+      $scope.filterLabel = function () {
+        var parts = [$scope.origQuery, $routeParams.agency, $routeParams.address];
+        if ($scope.aliasFilterCount()) parts.push($scope.aliasFilterLabel());
+        return parts.filter(Boolean).join(', ');
+      };
+
+      // The names are needed for the label when the page opens already filtered.
+      if ($scope.selectedAliasIds()) loadAliases();
+
+      // Whether a message arriving live belongs in the list being shown.
+      function matchesView(message) {
+        var matches = function (pattern, fields) {
+          var patt = new RegExp(pattern, 'i');
+          return fields.some(function (field) { return patt.test(message[field]); });
+        };
+        if ($routeParams.q && !matches($routeParams.q, ['message', 'agency', 'address', 'alias', 'source'])) return false;
+        if ($routeParams.agency && !matches($routeParams.agency, ['agency'])) return false;
+        if ($routeParams.address && !matches($routeParams.address, ['address', 'alias', 'source'])) return false;
+        return true;
+      }
+
       // get new message on socket event
       $scope.$on('$viewContentLoaded', function () {
 
@@ -250,6 +386,9 @@
           if (wanted !== '' && !$scope.systemFilter.selected[message.system_id]) {
             return;
           }
+          if ($scope.selectedAliasIds() && !$scope.aliasFilter.selected[message.alias_id]) {
+            return;
+          }
 
           if (notificationsAllowed && $scope.notificationEnabled == 'true') {
             if (!message.agency) {
@@ -265,46 +404,25 @@
             var datetime = moment.unix(message.timestamp);
             message.date = datetime.format("YYYY-MM-DD");
             message.timestamp = datetime.format(timeFormat);
-            // `alias` was missing from this list, so an alias-filtered view
-            // (/?alias=<id>, reached by clicking an alias) fell into the else
-            // branch and prepended every message on the system regardless of
-            // which alias it belonged to.
-            if ($routeParams.q || $routeParams.agency || $routeParams.address || $routeParams.alias) {
-              if ($routeParams.q) {
-                var patt = new RegExp($routeParams.q, 'i');
-                if (patt.test(message.message) || patt.test(message.agency) || patt.test(message.address) || patt.test(message.alias) || patt.test(message.source)) {
-                  $scope.messages.unshift(message);
-                  $scope.messages.pop();
-                }
-              }
-              if ($routeParams.agency) {
-                var patt = new RegExp($routeParams.agency, 'i');
-                if (patt.test(message.agency)) {
-                  $scope.messages.unshift(message);
-                  $scope.messages.pop();
-                }
-              }
-              if ($routeParams.address) {
-                var patt = new RegExp($routeParams.address, 'i');
-                if (patt.test(message.address) || patt.test(message.alias) || patt.test(message.source)) {
-                  $scope.messages.unshift(message);
-                  $scope.messages.pop();
-                }
-              }
-              if ($routeParams.alias) {
-                // alias_id is the id the route param carries, so compare it
-                // rather than pattern-matching the alias text.
-                if (String(message.alias_id) === String($routeParams.alias)) {
-                  $scope.messages.unshift(message);
-                  $scope.messages.pop();
-                }
-              }
-            } else {
+            // Every filter in force has to match, as on the server.
+            if (matchesView(message)) {
               $scope.messages.unshift(message);
-              $scope.messages.pop();
+              // Only a full page drops its oldest row; a short one just grows.
+              if ($scope.messages.length > ($scope.init.limit || 0)) $scope.messages.pop();
             }
           }
         });
+      });
+
+      var latestRequest = 0;
+
+      // updateData() writes the address itself, after which the view already
+      // shows what it says. Rebuilding it then would load everything twice and
+      // close an open menu, so only do that for an address that came from
+      // elsewhere: the browser's back and forward buttons.
+      var shownSearch = $window.location.search;
+      $scope.$on('$routeUpdate', function () {
+        if ($window.location.search !== shownSearch) $route.reload();
       });
 
       $scope.updateData = function (page, query) {
@@ -337,15 +455,16 @@
           $scope.hasQuery = false;
         }
 
-        if ($routeParams.agency || $routeParams.address || $routeParams.alias) {
-          $scope.filter = $routeParams.agency || $routeParams.address || $routeParams.alias;
+        var aliasIds = $scope.selectedAliasIds();
+        $scope.filter = $routeParams.agency || $routeParams.address || aliasIds;
+        if ($scope.filter) {
           $scope.hasQuery = true;
           if ($routeParams.agency)
             queryObj.agency = $routeParams.agency;
           if ($routeParams.address)
             queryObj.address = $routeParams.address;
-          if ($routeParams.alias)
-            queryObj.alias = $routeParams.alias;
+          if (aliasIds)
+            queryObj.alias = aliasIds;
         }
 
         if (page) {
@@ -359,7 +478,7 @@
           if (queryObj.agency)
             qArray.push('agency=' + encodeURIComponent(queryObj.agency));
           if (queryObj.alias)
-            qArray.push('alias=' + encodeURIComponent(queryObj.alias));
+            qArray.push('alias=' + queryObj.alias); // digits and commas only
           if (queryObj.page > 1)
             qArray.push('page=' + encodeURIComponent(queryObj.page));
           if (queryObj.system)
@@ -371,12 +490,17 @@
             qString = '?' + qArray.join('&');
           }
           window.history.pushState('', '', qString);
+          shownSearch = $window.location.search;
         }
 
         // Pagination window: at most ten page links, centred on the current
         // page once there are more than ten.
         var paginate = function (init) {
-          init.currentPage++;
+          // Nothing found comes back as an empty init. Fill it in, so live
+          // messages can still arrive and the page size stays on show.
+          init.currentPage = (init.currentPage || 0) + 1;
+          init.pageCount = init.pageCount || 0;
+          init.limit = init.limit || Number(limit) || ($scope.init && $scope.init.limit) || 20;
           var startPage, endPage;
           if (init.pageCount <= 10) {
             // less than 10 total pages so show all
@@ -399,7 +523,12 @@
           return init;
         };
 
+        // Ticking several aliases quickly sends several requests. Only the last
+        // one's answer may be shown, whatever order they come back in.
+        var request = latestRequest = latestRequest + 1;
+
         var applyResults = function (results) {
+          if (request !== latestRequest) return;
           $scope.init = paginate(results.init);
           angular.forEach(results.messages, function (result) {
             var datetime = moment.unix(result.timestamp);
@@ -416,16 +545,18 @@
         var onError = function (source) {
           return function (error) {
             console.log('Error on Api.' + source + '.query!', error);
+            if (request !== latestRequest) return;
             $scope.spinner = '';
             $scope.loading = false;
           };
         };
 
-        if (queryObj.q || queryObj.agency || queryObj.address || queryObj.alias) {
+        if (queryObj.q || queryObj.agency || queryObj.address) {
           Api.MessageSearch.get(queryObj).$promise.then(applyResults, onError('MessageSearch'));
         } else {
           var listQuery = { page: curPage, limit: limit };
           if (systemIds !== '') listQuery.system = systemIds;
+          if (aliasIds) listQuery.alias = aliasIds;
           Api.Messages.get(listQuery).$promise.then(applyResults, onError('Messages'));
         }
       };
@@ -486,11 +617,13 @@
       $routeProvider
         .when('/', {
           templateUrl: '/messages.html',
-          controller: 'MessageController'
+          controller: 'MessageController',
+          reloadOnSearch: false // see $routeUpdate in the controller
         })
         .when('/:page', {
           templateUrl: '/messages.html',
-          controller: 'MessageController'
+          controller: 'MessageController',
+          reloadOnSearch: false // see $routeUpdate in the controller
         })
       $locationProvider.html5Mode({ enabled: true, requireBase: false, rewriteLinks: false });
     }]);

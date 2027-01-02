@@ -1,5 +1,5 @@
-# node:18-bookworm-slim gives us Node 18 on Debian, where multimon-ng is packaged
-FROM node:18-bookworm-slim
+# node:24-bookworm-slim gives us Node 24 on Debian, where multimon-ng is packaged
+FROM node:24-bookworm-slim
 
 # Debian's packaged librtlsdr is the old upstream driver and doesn't know about
 # RTL-SDR Blog dongles (V4 - R828D tuner, V4L - R828S): it can still open the

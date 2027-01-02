@@ -27,6 +27,9 @@ connection settings below are applied over it from the environment on every boot
 
 ### Running in Docker
 
+The image is for 64-bit systems, on a PC or a Raspberry Pi (3 or newer). On a Pi, check
+with `docker version --format '{{.Server.Arch}}'`: it should say `arm64`, not `arm`.
+
 The client image builds `rtl_fm` and `multimon-ng` from source (not the
 Debian-packaged `rtl-sdr`, which doesn't include RTL-SDR Blog V4/V4L dongle
 support) and drives them entirely through environment variables - no config

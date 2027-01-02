@@ -11,10 +11,10 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build
 
 ## Tests
 
-The server tests run on Node 18 and must pass. You don't need Node installed:
+The server tests run on Node 24 and must pass. You don't need Node installed:
 
 ```bash
-docker run --rm -v "$PWD/server:/app" -w /app node:18-bookworm-slim \
+docker run --rm -v "$PWD/server:/app" -w /app node:24-bookworm-slim \
   sh -c 'npm ci && npm run test-text'
 ```
 
@@ -72,9 +72,8 @@ so no version tag is published, and nothing reports an error.
 
 ## Image builds
 
-GitHub Actions builds both images for `linux/amd64`, `linux/arm64` and
-`linux/arm/v7`. A push to `main` builds only the images whose files changed; a
-release tag builds both.
+GitHub Actions builds both images for `linux/amd64` and `linux/arm64`. A push to
+`main` builds only the images whose files changed; a release tag builds both.
 
 The ARM builds run under emulation. The server takes about 22 minutes when its
 dependencies change, and far less when they come from the build cache.

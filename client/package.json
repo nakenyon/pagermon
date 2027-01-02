@@ -3,17 +3,18 @@
   "version": "2026.12.31",
   "description": "",
   "main": "reader.js",
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "dependencies": {
     "colors": "^1.1.2",
     "csv-parse": "^1.2.0",
+    "jsame": "0.2.3",
     "moment": "^2.18.1",
     "nconf": "^0.8.4",
     "request": "^2.81.0",
-    "request-promise-native": "^1.0.4",
-    "total.js": "^3.2.3",
-    "jsame": "0.2.3"
+    "request-promise-native": "^1.0.4"
   },
-  "devDependencies": {},
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },

@@ -1,7 +1,7 @@
 // Optional browser regression test; not part of the DB/HTTP Mocha suite.
 // Install Playwright separately, then run with PAPER_CSS pointing at Bootswatch
 // Paper 3.3.7's bootstrap.min.css (the stylesheet used by the actual themes).
-// ANGULAR_JS optionally selects the deployed Angular 1.6.4 instead of npm's copy.
+// ANGULAR_JS points at angular.js 1.6.4, the version the pages load.
 // No server, user account, production data, or notification transport is used.
 const assert = require('assert');
 const fs = require('fs');
@@ -9,7 +9,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../..');
 const bootstrap = fs.readFileSync(process.env.PAPER_CSS, 'utf8');
-const angular = fs.readFileSync(process.env.ANGULAR_JS || path.join(root, 'node_modules/angular/angular.js'), 'utf8');
+const angular = fs.readFileSync(process.env.ANGULAR_JS, 'utf8');
 const partial = fs.readFileSync(path.join(root, 'themes/_shared/public/templates/admin/readerHealth.html'), 'utf8');
 const output = process.env.SCREENSHOTS;
 

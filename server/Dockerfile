@@ -1,18 +1,14 @@
-# Build stage — install native deps (sqlite3 requires compilation on Alpine)
-FROM node:18-alpine AS builder
+# Build stage. sqlite3 comes with a ready-made binary for Alpine on amd64 and
+# arm64, so nothing is compiled and no build tools are needed.
+FROM node:24-alpine AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
-# py3-setuptools is required, not optional: node-gyp 8.x (bundled with Node 18's
-# npm) imports distutils, which Python 3.12 removed per PEP 632. setuptools
-# vendors it back. Without this the sqlite3 build fails with
-# "ModuleNotFoundError: No module named 'distutils'" on any base image whose
-# Alpine release ships Python >= 3.12 - which node:18-alpine already does on
-# linux/arm/v7, and will eventually on the other architectures too.
-RUN apk add --no-cache python3 py3-setuptools make g++ gcc musl-dev && \
-    npm ci --omit=dev
+RUN npm ci --omit=dev
+# Fail the build, on every platform, if the database driver doesn't load.
+RUN node -e "new (require('sqlite3').Database)(':memory:').get('select 1', e => { if (e) throw e; })"
 
 # Runtime stage
-FROM node:18-alpine
+FROM node:24-alpine
 RUN apk add --no-cache sqlite
 
 WORKDIR /app

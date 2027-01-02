@@ -1,5 +1,11 @@
 [
   {
+    "version": "Unreleased",
+    "changes": [
+      "A page that arrives late now goes straight to its place in time order. It used to stay at the top until you reloaded."
+    ]
+  },
+  {
     "version": "2026.12.31",
     "changes": [
       "Your theme, font and font size now follow your login. Pick them from the Appearance menu while logged in and they apply wherever you log in.",

@@ -1,3 +1,15 @@
+# Unreleased
+
+* **Raspberry Pis need a 64-bit system.** There are no more 32-bit ARM images, as Node
+  24 has none. To check, run `docker version --format '{{.Server.Arch}}'`. If it says
+  `arm`, reinstall with 64-bit Raspberry Pi OS (any Pi 3 or newer can run it) or stay
+  on 2026.12.31, which keeps working.
+* The server and client run on Node 24. Node 18 no longer gets security fixes.
+* Libraries that nothing used are gone from both images, and the server no longer
+  serves its installed libraries at `/node_modules`.
+* A page that arrives late now appears in the message list in time order straight away.
+  It used to sit at the top until the list was reloaded.
+
 # 2026.12.31
 
 * **The admin pages have a menu down the left-hand side.** It links to Aliases, Users,

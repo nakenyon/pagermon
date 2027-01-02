@@ -401,12 +401,16 @@
           // only bother getting the new message if we're on page 1
           if ($scope.init.currentPage === 1) {
             console.log('New Message ID: ' + message.id + ' currentPage: ' + $scope.init.currentPage);
+            message.time = Number(message.timestamp);
             var datetime = moment.unix(message.timestamp);
             message.date = datetime.format("YYYY-MM-DD");
             message.timestamp = datetime.format(timeFormat);
             // Every filter in force has to match, as on the server.
             if (matchesView(message)) {
-              $scope.messages.unshift(message);
+              // By time, as the server lists them: some sources deliver late.
+              var at = 0;
+              while (at < $scope.messages.length && $scope.messages[at].time > message.time) at++;
+              $scope.messages.splice(at, 0, message);
               // Only a full page drops its oldest row; a short one just grows.
               if ($scope.messages.length > ($scope.init.limit || 0)) $scope.messages.pop();
             }
@@ -531,6 +535,7 @@
           if (request !== latestRequest) return;
           $scope.init = paginate(results.init);
           angular.forEach(results.messages, function (result) {
+            result.time = Number(result.timestamp);
             var datetime = moment.unix(result.timestamp);
             result.date = datetime.format("YYYY-MM-DD");
             result.timestamp = datetime.format(timeFormat);

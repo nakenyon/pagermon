@@ -24,8 +24,8 @@ There are two images:
 - **Client** (`ghcr.io/nakenyon/pagermon-client`): listens to one dongle, decodes the
   messages and sends them to the server.
 
-They can run on the same machine or on different ones, on a PC or a Raspberry Pi. One
-server can take messages from several clients.
+They can run on the same machine or on different ones, on a PC or a Raspberry Pi
+(3 or newer, with a 64-bit system). One server can take messages from several clients.
 
 ## Quick start
 
@@ -96,6 +96,10 @@ docker compose up -d
 
 If the server and clients are on different machines, update the server first. The
 [changelog](CHANGELOG.md) lists what changed.
+
+Releases after 2026.12.31 need a 64-bit system. On a Raspberry Pi, check with
+`docker version --format '{{.Server.Arch}}'`. If it says `arm`, reinstall with 64-bit
+Raspberry Pi OS or stay on 2026.12.31.
 
 `latest` is the newest release. To choose when you update, use a version from the
 [releases page](https://github.com/nakenyon/pagermon/releases) without the `v`, such as

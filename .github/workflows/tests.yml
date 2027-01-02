@@ -22,15 +22,13 @@ jobs:
 
     steps:
       - name: Check out repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      # Node 18 to match server/Dockerfile and the "engines": ">=18.0.0" field in
-      # server/package.json. This replaces the old server.js.yml, which pinned
-      # 12.16.x - contradicting the package's own declared requirement.
+      # Keep in step with server/Dockerfile and "engines" in server/package.json.
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '18'
+          node-version: '24'
           cache: npm
           cache-dependency-path: server/package-lock.json
 

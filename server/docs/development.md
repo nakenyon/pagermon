@@ -75,5 +75,5 @@ so no version tag is published, and nothing reports an error.
 GitHub Actions builds both images for `linux/amd64` and `linux/arm64`. A push to
 `main` builds only the images whose files changed; a release tag builds both.
 
-The ARM builds run under emulation. The server takes about 22 minutes when its
-dependencies change, and far less when they come from the build cache.
+The ARM builds run under emulation. The server takes about 2 minutes and the client
+about 4.

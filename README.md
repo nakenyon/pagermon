@@ -103,7 +103,7 @@ Raspberry Pi OS or stay on 2026.12.31.
 
 `latest` is the newest release. To choose when you update, use a version from the
 [releases page](https://github.com/nakenyon/pagermon/releases) without the `v`, such as
-`pagermon-server:2026.12.31`. `main` is the newest unreleased build.
+`pagermon-server:2027.1.2`. `main` is the newest unreleased build.
 
 ### Back up
 

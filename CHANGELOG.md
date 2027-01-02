@@ -1,4 +1,4 @@
-# Unreleased
+# 2027.1.2
 
 * **Raspberry Pis need a 64-bit system.** There are no more 32-bit ARM images, as Node
   24 has none. To check, run `docker version --format '{{.Server.Arch}}'`. If it says

@@ -1,6 +1,6 @@
 [
   {
-    "version": "Unreleased",
+    "version": "2027.1.2",
     "changes": [
       "A page that arrives late now goes straight to its place in time order. It used to stay at the top until you reloaded."
     ]
